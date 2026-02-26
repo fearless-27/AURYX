@@ -18,6 +18,7 @@ import destParis from "@/assets/dest-paris.jpg";
 import destTokyo from "@/assets/dest-tokyo.jpg";
 import destBali from "@/assets/dest-bali.jpg";
 import destNyc from "@/assets/dest-nyc.jpg";
+import * as Sentry from "@sentry/react";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -91,6 +92,21 @@ const useTypingEffect = (texts: string[], speed = 80, pause = 2000) => {
   }, [charIndex, isDeleting, textIndex, texts, speed, pause]);
 
   return displayText;
+};
+
+const ErrorButton = () => {
+  return (
+    <button
+      className="mt-4 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all flex items-center gap-2"
+      onClick={() => {
+        Sentry.captureMessage("Manual Sentry Test");
+        throw new Error('This is your first error!');
+      }}
+    >
+      <ShieldCheck className="w-3 h-3" />
+      Test Sentry Trace
+    </button>
+  );
 };
 
 const Index = () => {
@@ -208,6 +224,8 @@ const Index = () => {
             Your next grand adventure is just a click away. Track your journeys,
             discover hidden gems, and manage your budget with absolute elegance.
           </p>
+
+          <ErrorButton />
 
           <div className="flex flex-wrap gap-4">
             <Link
