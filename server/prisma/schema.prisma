@@ -1,0 +1,56 @@
+// Prisma schema for Vantura
+// PostgreSQL database
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id @default(cuid())
+  firebaseUid String   @unique @map("firebase_uid")
+  email       String?
+  displayName String?  @map("display_name")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  trips     Trip[]
+  favorites Favorite[]
+
+  @@map("users")
+}
+
+model Trip {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  tripName    String   @map("trip_name")
+  destination String
+  startDate   String   @map("start_date")
+  endDate     String   @map("end_date")
+  description String?
+  travelers   Int      @default(1)
+  style       String?
+  totalBudget Float    @default(0) @map("total_budget")
+  sections    Json     @default("[]")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("trips")
+}
+
+model Favorite {
+  id              String   @id @default(cuid())
+  userId          String   @map("user_id")
+  destinationName String   @map("destination_name")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, destinationName])
+  @@map("favorites")
+}

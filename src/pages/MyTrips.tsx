@@ -1,0 +1,222 @@
+import { motion, AnimatePresence } from "framer-motion";
+import { Grid3X3, List, Plus, Map, Calendar, Bookmark, MoreVertical, MapPin } from "lucide-react";
+import { useState, useMemo } from "react";
+import { Link } from "react-router-dom";
+import { useUserData } from "@/hooks/useUserData";
+import TripCard from "@/components/dashboard/TripCard";
+import LocationSearch from "@/components/ui/LocationSearch";
+const filters = ["All", "Upcoming", "Completed"] as const;
+
+interface SavedTrip {
+  id: string;
+  tripName: string;
+  destination: string;
+  startDate: string;
+  endDate: string;
+  totalBudget: number;
+  createdAt: string;
+}
+
+/* Helper to format date range */
+const formatDateRange = (start: string, end: string) => {
+  if (!start || !end) return "TBD";
+  const s = new Date(start);
+  const e = new Date(end);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${months[s.getMonth()]} ${s.getDate()} - ${months[e.getMonth()]} ${e.getDate()}`;
+};
+
+
+
+const MyTrips = () => {
+  const [activeFilter, setActiveFilter] = useState<string>("All");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [savedTrips] = useUserData<SavedTrip[]>("saved_trips", []);
+
+  // Get actual user trips
+  const allTrips = useMemo(() => {
+    return savedTrips.map((t: SavedTrip) => ({
+      id: t.id,
+      title: t.tripName,
+      image: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=800&q=80", // placeholder image from Unsplash
+      destination: t.destination,
+      dates: formatDateRange(t.startDate, t.endDate),
+      budget: t.totalBudget > 0 ? `$${t.totalBudget.toLocaleString()}` : "—",
+      status: (new Date(t.startDate) > new Date() ? "upcoming" : "completed") as "upcoming" | "completed",
+    }));
+  }, [savedTrips]);
+
+  const filtered = allTrips.filter((trip) => {
+    const matchFilter = activeFilter === "All" || trip.status === activeFilter.toLowerCase();
+    const matchSearch = trip.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      trip.destination.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchFilter && matchSearch;
+  });
+
+  return (
+    <div className="space-y-12 pb-20">
+
+      {/* ── Premium Journeys Header ── */}
+      <section className="relative h-[300px] rounded-[2.5rem] overflow-hidden flex items-end p-8 md:p-12 border border-white/5 bg-gradient-to-br from-primary/10 via-black to-black">
+        <div className="absolute top-0 left-0 w-full h-full bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10 pointer-events-none" />
+        <div className="absolute top-1/2 right-0 w-[40%] h-full bg-primary/5 blur-[100px] rounded-full translate-x-1/2 -translate-y-1/2" />
+
+        <div className="relative z-10 w-full mb-4">
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="inline-flex items-center gap-2 bg-white/5 backdrop-blur-md rounded-full px-4 py-1.5 mb-6 border border-white/10"
+          >
+            <Map className="w-3.5 h-3.5 text-primary" />
+            <span className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Mission Archives</span>
+          </motion.div>
+
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div>
+              <h1 className="font-display text-4xl md:text-5xl text-white mb-2">
+                My <span className="text-gradient-gold italic">Journeys</span>
+              </h1>
+              <p className="text-white/40 max-w-md text-sm leading-relaxed">
+                A curated chronicle of your global explorations. From historical landmarks to modern marvels.
+              </p>
+            </div>
+
+            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+              <Link
+                to="/dashboard/create-trip"
+                className="group relative flex items-center gap-2 bg-primary text-black px-8 py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all gold-glow"
+              >
+                <Plus className="w-4 h-4" /> New Expedition
+              </Link>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Search & Filter Management ── */}
+      <div className="flex flex-col lg:flex-row gap-8 items-center px-4">
+        {/* Search Architecture */}
+        <div className="relative flex-1 w-full group">
+          <LocationSearch
+            onSelect={(loc: { display_name: string }) => setSearchQuery(loc.display_name)}
+            placeholder="Locate any global monument or city..."
+            initialValue={searchQuery}
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-6 items-center w-full lg:w-auto">
+          <div className="flex p-1.5 bg-white/[0.03] backdrop-blur-xl rounded-full border border-white/5">
+            {filters.map((f) => (
+              <button
+                key={f}
+                onClick={() => setActiveFilter(f)}
+                className={`px-8 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${activeFilter === f
+                  ? "bg-[#fab428] text-black shadow-[0_0_20px_rgba(250,180,40,0.4)]"
+                  : "text-white/40 hover:text-white"
+                  }`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex p-1.5 bg-white/[0.03] backdrop-blur-xl rounded-full border border-white/5 h-[52px]">
+            <button
+              onClick={() => setViewMode("grid")}
+              className={`w-12 h-full rounded-full transition-all flex items-center justify-center ${viewMode === "grid" ? "bg-white/10 text-white shadow-inner" : "text-white/20 hover:text-white/40"}`}
+            >
+              <Grid3X3 className="w-5 h-5" />
+            </button>
+            <button
+              onClick={() => setViewMode("list")}
+              className={`w-12 h-full rounded-full transition-all flex items-center justify-center ${viewMode === "list" ? "bg-white/10 text-white shadow-inner" : "text-white/20 hover:text-white/40"}`}
+            >
+              <List className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Trip Archive Display ── */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={viewMode + activeFilter}
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -30 }}
+          className={viewMode === "grid"
+            ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+            : "space-y-4"
+          }
+        >
+          {filtered.map((trip, i) =>
+            viewMode === "grid" ? (
+              <TripCard key={trip.id} {...trip} index={i} />
+            ) : (
+              <motion.div
+                key={trip.id}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.05 }}
+              >
+                <Link
+                  to={`/dashboard/trips/${trip.id}`}
+                  className="glass flex items-center gap-6 p-4 rounded-[1.5rem] border border-white/5 transition-all hover:bg-white/[0.05] group"
+                >
+                  <div className="w-24 h-20 rounded-xl overflow-hidden shrink-0 border border-white/10">
+                    <img src={trip.image} alt={trip.title} className="w-full h-full object-cover transition-transform group-hover:scale-110" />
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-3 mb-1">
+                      <h3 className="font-display font-black text-lg text-white group-hover:text-primary transition-colors truncate">{trip.title}</h3>
+                      <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${trip.status === "upcoming" ? "bg-primary/20 text-primary border border-primary/20" : "bg-white/5 text-white/40 border border-white/5"}`}>
+                        {trip.status}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-4 text-xs text-white/40 font-bold uppercase tracking-widest">
+                      <div className="flex items-center gap-1.5"><MapPin className="w-3 h-3" /> {trip.destination}</div>
+                      <div className="flex items-center gap-1.5"><Calendar className="w-3 h-3" /> {trip.dates}</div>
+                    </div>
+                  </div>
+
+                  <div className="text-right px-4">
+                    <p className="text-[10px] text-white/20 uppercase font-black tracking-widest mb-1">Budget Allocation</p>
+                    <p className="font-display text-xl text-primary">{trip.budget}</p>
+                  </div>
+
+                  <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center border border-white/10 text-white/20">
+                    <MoreVertical className="w-4 h-4" />
+                  </div>
+                </Link>
+              </motion.div>
+            )
+          )}
+        </motion.div>
+      </AnimatePresence>
+
+      {/* ── Empty State ── */}
+      {filtered.length === 0 && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="flex flex-col items-center justify-center py-32 space-y-6 border border-white/5 rounded-[3rem] bg-white/[0.01]"
+        >
+          <div className="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center border border-white/10 border-dashed animate-pulse">
+            <Bookmark className="w-8 h-8 text-white/10" />
+          </div>
+          <div className="text-center">
+            <h3 className="font-display text-xl text-white mb-2">No Chronicles Found</h3>
+            <p className="text-sm text-white/40 max-w-md px-8 text-center">Your discovery history is currently empty or doesn't match the current search criteria.</p>
+          </div>
+          <Link to="/dashboard/create-trip" className="flex items-center gap-2 text-xs font-black text-primary uppercase tracking-widest hover:underline">
+            Initiate Your First Journey <Plus className="w-4 h-4" />
+          </Link>
+        </motion.div>
+      )}
+    </div>
+  );
+};
+
+export default MyTrips;
