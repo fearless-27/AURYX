@@ -1,9 +1,22 @@
+import "dotenv/config";
+import * as Sentry from "@sentry/node";
+import { nodeProfilingIntegration } from "@sentry/profiling-node";
 import express, { Request, Response } from "express";
 import cors from "cors";
 import admin from "firebase-admin";
 import tripRouter from "./routes/trips.js";
 import favoriteRouter from "./routes/favorites.js";
 import statsRouter from "./routes/stats.js";
+
+// Sentry Initialization
+Sentry.init({
+    dsn: process.env.SENTRY_DSN,
+    integrations: [
+        nodeProfilingIntegration(),
+    ],
+    // Tracing
+    tracesSampleRate: 1.0, //  Capture 100% of the transactions
+});
 
 /* ═══════════════════════════════════════
    CONFIG
@@ -76,6 +89,14 @@ app.get("/api/location/search", async (req: Request, res: Response) => {
 /* ═══════════════════════════════════════
    START
    ═══════════════════════════════════════ */
+// Basic health check
+app.get("/api/health", (_req: Request, res: Response) => {
+    res.json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
+// Sentry error handler
+Sentry.setupExpressErrorHandler(app);
+
 app.listen(PORT, () => {
     console.log(`\n🚀 Vantura API server running on http://localhost:${PORT}`);
     console.log(`   Health check: http://localhost:${PORT}/api/health\n`);
