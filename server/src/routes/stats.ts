@@ -41,12 +41,28 @@ router.get("/", async (_req: Request, res: Response) => {
             recentUsers: formattedRecentUsers,
         });
     } catch (error) {
-        console.error("CRITICAL: Error fetching stats from database!");
-        console.error(error);
-        res.status(500).json({
-            error: "Internal server error",
-            details: error instanceof Error ? error.message : "Unknown error"
-        });
+        const message = error instanceof Error ? error.message : "Unknown error";
+        const isConnectionError = message.includes("Can't reach database server") ||
+            message.includes("Connection refused") ||
+            message.includes("ECONNREFUSED");
+
+        if (isConnectionError) {
+            // Return fallback data so the landing page still works without a DB
+            console.warn("Stats: Database unreachable, returning fallback data.");
+            res.json({
+                totalUsers: 0,
+                totalTrips: 0,
+                recentUsers: [],
+                _fallback: true,
+            });
+        } else {
+            console.error("CRITICAL: Error fetching stats from database!");
+            console.error(error);
+            res.status(500).json({
+                error: "Internal server error",
+                details: message,
+            });
+        }
     }
 });
 

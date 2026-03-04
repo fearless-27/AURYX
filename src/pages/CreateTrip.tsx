@@ -1,14 +1,15 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   MapPin, DollarSign, Plus, X, Sparkles, Check, ArrowLeft, ArrowRight,
   Plane, Navigation, Layout, Bookmark, Users, Calendar, Heart,
-  Compass, Sun, Mountain, Palmtree, Building, Ship,
+  Compass, Sun, Mountain, TreePalm, Building, Ship,
   Camera, Clock
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { useTrips } from "@/hooks/useUserData";
+
 import LocationSearch from "@/components/ui/LocationSearch";
 
 import destParis from "@/assets/dest-paris.jpg";
@@ -34,7 +35,7 @@ const popularDestinations = [
 
 const travelStyles = [
   { id: "adventure", label: "Adventure", icon: Mountain, desc: "Hiking, trekking & thrills", color: "#22c55e" },
-  { id: "relaxation", label: "Relaxation", icon: Palmtree, desc: "Beaches, spas & sunsets", color: "#06b6d4" },
+  { id: "relaxation", label: "Relaxation", icon: TreePalm, desc: "Beaches, spas & sunsets", color: "#06b6d4" },
   { id: "cultural", label: "Cultural", icon: Building, desc: "Museums, history & art", color: "#f59e0b" },
   { id: "romance", label: "Romance", icon: Heart, desc: "Couples & honeymoon", color: "#ec4899" },
   { id: "photography", label: "Photography", icon: Camera, desc: "Scenic shots & landscapes", color: "#8b5cf6" },
@@ -54,7 +55,9 @@ const steps = ["Destination", "Details", "Itinerary", "Review"];
 
 const CreateTrip = () => {
   const navigate = useNavigate();
+  const { id } = useParams();
   const { toast } = useToast();
+  const { addTrip, editTrip, trips } = useTrips();
 
   // Step
   const [step, setStep] = useState(0);
@@ -77,8 +80,49 @@ const CreateTrip = () => {
     { id: 1, title: "Travel & Arrival", description: "", dateFrom: "", dateTo: "", budget: "" },
   ]);
 
-  // Persisted trips (PostgreSQL + localStorage fallback)
-  const { addTrip } = useTrips();
+  const isEdit = !!id;
+
+  const initializedIdRef = useRef<string | null>(null);
+
+  // Load existing trip data if in edit mode
+  useEffect(() => {
+    if (isEdit && trips.length > 0) {
+      // Only initialize once for each unique ID
+      if (initializedIdRef.current === id) return;
+
+      const trip = trips.find(t => t.id === id);
+      if (trip) {
+        setDestination(trip.destination);
+        setTripName(trip.tripName);
+        setStartDate(trip.startDate);
+        setEndDate(trip.endDate);
+        setDescription(trip.description || "");
+        setTravelers(trip.travelers);
+        setSelectedStyle(trip.style || "");
+        setSections(trip.sections.map(s => ({
+          id: s.id,
+          title: s.title,
+          description: s.description,
+          dateFrom: s.dateFrom || "",
+          dateTo: s.dateTo || "",
+          budget: s.budget
+        })));
+
+        // Try to match selectedDest if it was a popular one
+        const matched = popularDestinations.find(d => `${d.name}, ${d.country}` === trip.destination);
+        if (matched) {
+          setSelectedDest(matched);
+          setDestinationImage(matched.image);
+        } else {
+          // Dynamic unsplash for custom dests
+          const cityName = trip.destination.split(',')[0];
+          setDestinationImage(`https://loremflickr.com/1200/800/${encodeURIComponent(cityName)},travel/all`);
+        }
+
+        initializedIdRef.current = id ?? null;
+      }
+    }
+  }, [id, isEdit, trips]);
 
   const filteredDests = useMemo(() =>
     popularDestinations.filter(d =>
@@ -118,9 +162,8 @@ const CreateTrip = () => {
       setDestination(dest.display_name);
 
       // Generate a dynamic Unsplash image based on the destination name
-      const cityName = dest.display_name.split(',')[0];
-      const dynamicImage = `https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=80&sig=${encodeURIComponent(cityName)}`;
-      // Note: In a real app, we might use a dedicated photo API, but sig= provides some variation
+      const cityName = dest.display_name.split(',')[0].trim();
+      const dynamicImage = `https://loremflickr.com/1200/800/${encodeURIComponent(cityName)},travel/all`;
       setDestinationImage(dynamicImage);
 
       if (!tripName) {
@@ -131,18 +174,33 @@ const CreateTrip = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await addTrip({
-      tripName,
-      destination,
-      startDate,
-      endDate,
-      description,
-      travelers,
-      style: selectedStyle,
-      totalBudget,
-      sections,
-    });
-    toast({ title: "Odyssey Committed ✓", description: `"${tripName}" has been saved to your trip archives.` });
+    if (isEdit) {
+      await editTrip(id, {
+        tripName,
+        destination,
+        startDate,
+        endDate,
+        description,
+        travelers,
+        style: selectedStyle,
+        totalBudget,
+        sections,
+      });
+      toast({ title: "Odyssey Re-Calibrated ✓", description: `"${tripName}" has been updated in your mission logs.` });
+    } else {
+      await addTrip({
+        tripName,
+        destination,
+        startDate,
+        endDate,
+        description,
+        travelers,
+        style: selectedStyle,
+        totalBudget,
+        sections,
+      });
+      toast({ title: "Odyssey Committed ✓", description: `"${tripName}" has been saved to your trip archives.` });
+    }
     navigate("/dashboard/trips");
   };
 
@@ -156,7 +214,7 @@ const CreateTrip = () => {
   const labelClasses = "text-[10px] text-white/25 uppercase font-black tracking-widest ml-1 mb-2 block";
 
   return (
-    <div className="max-w-5xl space-y-10 pb-20">
+    <div className="max-w-5xl mx-auto space-y-10 pb-20">
 
       {/* ═══════════════════════════════════════════
           HERO HEADER
@@ -180,17 +238,15 @@ const CreateTrip = () => {
               <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">Expedition Command</span>
             </div>
             <h1 className="font-display text-3xl md:text-5xl text-white leading-tight">
-              Plot New <span className="text-gradient-gold italic">Odyssey</span>
+              {isEdit ? "Re-Calibrate" : "Plot New"} <span className="text-gradient-gold italic">Odyssey</span>
             </h1>
             <p className="text-white/30 text-sm mt-2 max-w-lg">Design your next adventure — choose a destination, set your dates, and build your itinerary.</p>
           </motion.div>
         </div>
       </section>
 
-      {/* ═══════════════════════════════════════════
-          STEP PROGRESS
-      ═══════════════════════════════════════════ */}
-      <div className="flex items-center justify-between max-w-3xl mx-auto px-4">
+      {/* ── STEP PROGRESS ── */}
+      <div className="flex items-center justify-between w-full max-w-4xl mx-auto px-4">
         {steps.map((s, i) => (
           <div key={s} className="flex items-center flex-1 last:flex-none">
             <div className="flex flex-col items-center gap-2.5 relative">
@@ -270,8 +326,12 @@ const CreateTrip = () => {
                               <MapPin className="w-3 h-3 text-primary" />
                               <span className="text-[10px] text-primary font-black uppercase tracking-widest">Target Confirmed</span>
                             </div>
-                            <h3 className="text-white font-display text-2xl">{destination.split(',')[0]}</h3>
-                            <p className="text-white/40 text-[10px] font-medium uppercase tracking-widest">{destination.split(',').slice(1).join(',')} Territory</p>
+                            <h3 className="text-white font-display text-2xl truncate max-w-[400px]">
+                              {destination.split(',')[0]}
+                            </h3>
+                            <p className="text-white/40 text-[10px] font-medium uppercase tracking-widest truncate max-w-[400px]">
+                              {destination.split(',').slice(1).join(',').trim() || "Global"} Territory
+                            </p>
                           </div>
                           <button
                             type="button"
@@ -639,7 +699,7 @@ const CreateTrip = () => {
               type="submit"
               className="flex items-center gap-3 bg-primary text-black px-14 py-5 rounded-xl font-black text-sm uppercase tracking-widest shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all"
             >
-              <Sparkles className="w-5 h-5" /> Commit Odyssey
+              <Sparkles className="w-5 h-5" /> {isEdit ? "Re-Calibrate Odyssey" : "Commit Odyssey"}
             </motion.button>
           )}
         </div>

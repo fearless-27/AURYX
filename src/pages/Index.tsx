@@ -1,10 +1,11 @@
 import { motion } from "framer-motion";
-import { Plus, Map, DollarSign, TrendingUp, Globe, Sparkles, ArrowRight, Compass, ShieldCheck, MapPin } from "lucide-react";
+import { Plus, Map, DollarSign, TrendingUp, Globe, Sparkles, ArrowRight, Compass, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useState, useEffect, useRef, lazy, Suspense, useMemo } from "react";
+import { useState, useEffect, useRef, lazy, Suspense, useMemo, useCallback } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase";
-import { useUserData } from "@/hooks/useUserData";
+import { useTrips, useFavorites } from "@/hooks/useUserData";
+import { type ApiTrip } from "@/lib/api";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import StatCard from "@/components/dashboard/StatCard";
@@ -18,16 +19,12 @@ import destParis from "@/assets/dest-paris.jpg";
 import destTokyo from "@/assets/dest-tokyo.jpg";
 import destBali from "@/assets/dest-bali.jpg";
 import destNyc from "@/assets/dest-nyc.jpg";
-import * as Sentry from "@sentry/react";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const MapComponent = lazy(() => import("@/components/dashboard/MapComponent"));
 
-const sampleTrips = [
-  { id: "1", title: "Paris Adventure", image: destParis, destination: "Paris, France", dates: "Mar 15 - 22", budget: "$1,200", status: "upcoming" as const },
-  { id: "2", title: "Tokyo Discovery", image: destTokyo, destination: "Tokyo, Japan", dates: "Apr 5 - 15", budget: "$2,500", status: "upcoming" as const },
-];
+
 
 const destinations = [
   { name: "Paris", country: "France", image: destParis, rating: 4.8 },
@@ -35,23 +32,6 @@ const destinations = [
   { name: "Bali", country: "Indonesia", image: destBali, rating: 4.7 },
   { name: "New York", country: "USA", image: destNyc, rating: 4.6 },
 ];
-
-const tripLocations = [
-  { id: "1", name: "Paris, France", lat: 48.8566, lng: 2.3522, description: "Mar 15–22 · Upcoming" },
-  { id: "2", name: "Tokyo, Japan", lat: 35.6762, lng: 139.6503, description: "Apr 5–15 · Upcoming" },
-  { id: "3", name: "Bali, Indonesia", lat: -8.4095, lng: 115.1889, description: "Feb 1–10 · Completed" },
-  { id: "4", name: "New York, USA", lat: 40.7128, lng: -74.0060, description: "Wishlist" },
-];
-
-interface SavedTrip {
-  id: string;
-  tripName: string;
-  destination: string;
-  startDate: string;
-  endDate: string;
-  totalBudget: number;
-  createdAt: string;
-}
 
 const formatDateRange = (start: string, end: string) => {
   if (!start || !end) return "TBD";
@@ -64,83 +44,104 @@ const formatDateRange = (start: string, end: string) => {
 const useTypingEffect = (texts: string[], speed = 80, pause = 2000) => {
   const [displayText, setDisplayText] = useState("");
   const [textIndex, setTextIndex] = useState(0);
-  const [charIndex, setCharIndex] = useState(0);
+  const [charVal, setCharVal] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     const current = texts[textIndex];
     const timeout = setTimeout(() => {
       if (!isDeleting) {
-        setDisplayText(current.slice(0, charIndex + 1));
-        if (charIndex + 1 === current.length) {
+        setDisplayText(current.slice(0, charVal + 1));
+        if (charVal + 1 === current.length) {
           setTimeout(() => setIsDeleting(true), pause);
         } else {
-          setCharIndex(charIndex + 1);
+          setCharVal(charVal + 1);
         }
       } else {
-        setDisplayText(current.slice(0, charIndex - 1));
-        if (charIndex - 1 === 0) {
+        setDisplayText(current.slice(0, charVal - 1));
+        if (charVal - 1 === 0) {
           setIsDeleting(false);
-          setCharIndex(0);
+          setCharVal(0);
           setTextIndex((textIndex + 1) % texts.length);
         } else {
-          setCharIndex(charIndex - 1);
+          setCharVal(charVal - 1);
         }
       }
     }, isDeleting ? speed / 2 : speed);
     return () => clearTimeout(timeout);
-  }, [charIndex, isDeleting, textIndex, texts, speed, pause]);
+  }, [charVal, isDeleting, textIndex, texts, speed, pause]);
 
   return displayText;
-};
-
-const ErrorButton = () => {
-  return (
-    <button
-      className="mt-4 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all flex items-center gap-2"
-      onClick={() => {
-        Sentry.captureMessage("Manual Sentry Test");
-        throw new Error('This is your first error!');
-      }}
-    >
-      <ShieldCheck className="w-3 h-3" />
-      Test Sentry Trace
-    </button>
-  );
 };
 
 const Index = () => {
   const [userName, setUserName] = useState("Explorer");
   const typedText = useTypingEffect(["Traveler", "Explorer", "Adventurer", "Wanderer"]);
-  const [savedTrips] = useUserData<SavedTrip[]>("saved_trips", []);
+  const { trips } = useTrips();
+  const { favorites } = useFavorites();
 
-  // Merge user trips with sample trips for the dashboard
+  // Small lookup for common cities to show on map
+  const cityCoords: Record<string, { lat: number, lng: number }> = useMemo(() => ({
+    "Paris": { lat: 48.8566, lng: 2.3522 },
+    "Tokyo": { lat: 35.6762, lng: 139.6503 },
+    "Bali": { lat: -8.4095, lng: 115.1889 },
+    "New York": { lat: 40.7128, lng: -74.0060 },
+    "Rome": { lat: 41.9028, lng: 12.4964 },
+    "London": { lat: 51.5074, lng: -0.1278 },
+    "Dubai": { lat: 25.2048, lng: 55.2708 },
+    "Singapore": { lat: 1.3521, lng: 103.8198 },
+  }), []);
+
+  const getCoords = useCallback((dest: string) => {
+    const key = Object.keys(cityCoords).find(k => dest.toLowerCase().includes(k.toLowerCase()));
+    if (key) return cityCoords[key];
+
+    // Deterministic "random" based on name string for purity
+    let hash = 0;
+    for (let i = 0; i < dest.length; i++) {
+      hash = dest.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const lat = 20 + (Math.abs(hash % 40));
+    const lng = 10 + (Math.abs((hash / 10) % 80));
+    return { lat, lng };
+  }, [cityCoords]);
+
   const allTrips = useMemo(() => {
-    const userTrips = savedTrips.map((t: SavedTrip) => ({
-      id: `user-${t.id}`,
+    const realTrips = trips.map((t: ApiTrip) => ({
+      id: t.id,
       title: t.tripName,
-      image: destParis, // fallback image
+      image: `https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=800&q=80&sig=${t.id}`,
       destination: t.destination,
       dates: formatDateRange(t.startDate, t.endDate),
-      budget: t.totalBudget > 0 ? `$${t.totalBudget.toLocaleString()}` : "—",
+      budget: `$${(t.totalBudget || 0).toLocaleString()}`,
       status: (new Date(t.startDate) > new Date() ? "upcoming" : "completed") as "upcoming" | "completed",
     }));
-    return [...userTrips, ...sampleTrips];
-  }, [savedTrips]);
 
-  // Compute dynamic stats based on real + sample trips
+    return realTrips;
+  }, [trips]);
+
+  const tripLocations = useMemo(() => {
+    return trips.map((t: ApiTrip) => ({
+      id: t.id,
+      name: t.destination,
+      ...getCoords(t.destination),
+      description: `${formatDateRange(t.startDate, t.endDate)} · ${new Date(t.startDate) > new Date() ? "Upcoming" : "Completed"}`
+    }));
+  }, [trips, getCoords]);
+
   const stats = useMemo(() => {
-    const total = allTrips.length + 4; // +4 for sample completed trips
-    const upcoming = allTrips.filter(t => t.status === "upcoming").length;
-    const totalSpent = savedTrips.reduce((sum: number, t: SavedTrip) => sum + (t.totalBudget || 0), 0) + 4280;
-    const cities = new Set(allTrips.map(t => t.destination)).size + 2;
+    const total = trips.length;
+    const upcomingCount = trips.filter((t: ApiTrip) => new Date(t.startDate) > new Date()).length;
+    const totalS = trips.reduce((sum: number, t: ApiTrip) => sum + (t.totalBudget || 0), 0);
+    const citiesCount = new Set(trips.map((t: ApiTrip) => t.destination)).size;
+
     return [
-      { icon: Map, label: "Total Trips", value: total.toString(), numValue: total, change: `+${savedTrips.length} your trips` },
-      { icon: Globe, label: "Cities Visited", value: cities.toString(), numValue: cities, change: `${cities} unique` },
-      { icon: DollarSign, label: "Total Spent", value: `$${totalSpent.toLocaleString()}`, numValue: totalSpent, prefix: "$", change: totalSpent < 5000 ? "Under budget" : "On track" },
-      { icon: TrendingUp, label: "Upcoming", value: upcoming.toString(), numValue: upcoming, change: upcoming > 0 ? "Ready to go" : "Plan one!" },
+      { icon: Map, label: "Total Trips", value: total.toString(), numValue: total, change: total > 0 ? `+${total} your odysseys` : "Ready to start" },
+      { icon: Globe, label: "Cities Visited", value: citiesCount.toString(), numValue: citiesCount, change: citiesCount > 0 ? "Global footprint" : "World awaits" },
+      { icon: DollarSign, label: "Total Investment", value: `$${totalS.toLocaleString()}`, numValue: totalS, prefix: "$", change: totalS > 0 ? "Capital committed" : "Planning stage" },
+      { icon: TrendingUp, label: "Active Expeditions", value: upcomingCount.toString(), numValue: upcomingCount, change: upcomingCount > 0 ? "Ready for transit" : "In standby" },
     ];
-  }, [allTrips, savedTrips]);
+  }, [trips]);
 
   const heroRef = useRef<HTMLDivElement>(null);
   const heroContentRef = useRef<HTMLDivElement>(null);
@@ -153,7 +154,6 @@ const Index = () => {
       }
     });
 
-    // Parallax effect
     if (heroRef.current && heroImageRef.current && heroContentRef.current) {
       gsap.to(heroImageRef.current, {
         yPercent: 30,
@@ -186,7 +186,7 @@ const Index = () => {
   }, []);
 
   return (
-    <div className="space-y-12 pb-20">
+    <div className="max-w-7xl mx-auto space-y-12 pb-20 px-4 md:px-6">
       {/* ── Cinematic Hero ── */}
       <section
         ref={heroRef}
@@ -200,14 +200,14 @@ const Index = () => {
         />
         <div className="absolute inset-0 bg-gradient-to-r from-black via-black/40 to-transparent" />
 
-        <div ref={heroContentRef} className="relative z-10 max-w-2xl">
+        <div ref={heroContentRef} className="relative z-10 w-full flex flex-col items-center text-center">
           <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
             className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md rounded-full px-4 py-2 mb-6 border border-white/10"
           >
             <Sparkles className="w-4 h-4 text-primary" />
-            <span className="text-xs font-semibold text-white uppercase tracking-wider">Premium Dashboard</span>
+            <span className="text-xs font-semibold text-white uppercase tracking-wider">AURYX</span>
           </motion.div>
 
           <h1 className="font-display text-4xl md:text-6xl text-white mb-6 leading-tight">
@@ -220,14 +220,12 @@ const Index = () => {
             />
           </h1>
 
-          <p className="text-lg text-white/60 mb-8 max-w-lg">
+          <p className="text-lg text-white/60 mb-8 max-w-2xl mx-auto">
             Your next grand adventure is just a click away. Track your journeys,
             discover hidden gems, and manage your budget with absolute elegance.
           </p>
 
-          <ErrorButton />
-
-          <div className="flex flex-wrap gap-4">
+          <div className="flex flex-wrap justify-center gap-4">
             <Link
               to="/dashboard/create-trip"
               className="group relative flex items-center gap-2 bg-primary text-black px-8 py-4 rounded-2xl font-bold transition-all hover:scale-105 gold-glow"
@@ -245,32 +243,12 @@ const Index = () => {
           </div>
         </div>
 
-        {/* Floating Stats Badge */}
-        <div className="absolute bottom-8 right-8 z-20 hidden xl:flex gap-4">
-          <div className="glass p-4 rounded-2xl flex items-center gap-4 border border-white/10 transition-transform hover:-translate-y-2">
-            <div className="w-12 h-12 bg-primary/20 rounded-xl flex items-center justify-center">
-              <Compass className="w-6 h-6 text-primary" />
-            </div>
-            <div>
-              <p className="text-[10px] text-white/40 uppercase font-bold tracking-widest">Global Status</p>
-              <p className="text-sm font-bold text-white uppercase">Explorer Pro</p>
-            </div>
-          </div>
-          <div className="glass p-4 rounded-2xl flex items-center gap-4 border border-white/10 transition-transform hover:-translate-y-2">
-            <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center">
-              <ShieldCheck className="w-6 h-6 text-emerald-500" />
-            </div>
-            <div>
-              <p className="text-[10px] text-white/40 uppercase font-bold tracking-widest">Security</p>
-              <p className="text-sm font-bold text-white uppercase">Verified Account</p>
-            </div>
-          </div>
-        </div>
+
       </section>
 
       {/* ── Key Metrics ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat, i) => (
+        {stats.map((stat, i: number) => (
           <StatCard key={stat.label} {...stat} index={i} />
         ))}
       </div>
@@ -293,9 +271,28 @@ const Index = () => {
               </Link>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {allTrips.slice(0, 4).map((trip, i) => (
-                <TripCard key={trip.id} {...trip} index={i} />
-              ))}
+              {allTrips.length > 0 ? (
+                allTrips.slice(0, 4).map((trip, i: number) => (
+                  <TripCard key={trip.id} {...trip} index={i} />
+                ))
+              ) : (
+                <div className="col-span-full glass rounded-[2rem] p-12 text-center border border-white/5 space-y-6">
+                  <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto border border-primary/20">
+                    <Compass className="w-10 h-10 text-primary animate-pulse" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-display text-white mb-2">No Adventures Yet</h3>
+                    <p className="text-white/40 max-w-sm mx-auto">Your travel history is currently a blank canvas. Start your odyssey by creating your first trip.</p>
+                  </div>
+                  <Link
+                    to="/dashboard/create-trip"
+                    className="inline-flex items-center gap-2 bg-primary text-black px-8 py-3 rounded-xl font-bold hover:scale-105 transition-all gold-glow"
+                  >
+                    <Plus className="w-5 h-5" />
+                    Create Your First Trip
+                  </Link>
+                </div>
+              )}
             </div>
           </section>
 
@@ -344,29 +341,49 @@ const Index = () => {
             </div>
           </section>
 
-          {/* Trending Gems */}
-          <section>
-            <div className="flex items-center gap-3 mb-8">
-              <Sparkles className="w-6 h-6 text-primary" />
-              <h2 className="font-display text-2xl text-white">Trending Gems</h2>
-            </div>
-            <div className="grid grid-cols-2 gap-6">
-              {destinations.map((dest, i) => (
-                <DestinationCard key={dest.name} {...dest} index={i} />
-              ))}
-            </div>
-          </section>
+          {/* Trending Gems (Now showing real favorites if any) */}
+          {favorites.size > 0 && (
+            <section>
+              <div className="flex items-center gap-3 mb-8">
+                <Sparkles className="w-6 h-6 text-primary" />
+                <h2 className="font-display text-2xl text-white">Your Favorites</h2>
+              </div>
+              <div className="grid grid-cols-2 gap-6">
+                {Array.from(favorites).slice(0, 4).map((fav, i) => (
+                  <DestinationCard key={fav} name={fav} country="Saved Location" image={`https://loremflickr.com/800/600/${encodeURIComponent(fav)},travel/all`} rating={4.8} index={i} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {favorites.size === 0 && trips.length > 0 && (
+            <section>
+              <div className="flex items-center gap-3 mb-8">
+                <Globe className="w-6 h-6 text-primary" />
+                <h2 className="font-display text-2xl text-white">Discover</h2>
+              </div>
+              <div className="grid grid-cols-2 gap-6 opacity-60 grayscale-[0.3]">
+                {destinations.map((dest, i) => (
+                  <DestinationCard key={dest.name} {...dest} index={i} />
+                ))}
+              </div>
+            </section>
+          )}
 
         </div>
 
         {/* Right Column: Dynamic Widgets */}
         <div className="space-y-8 lg:sticky lg:top-8 self-start">
           <QuickActions />
-          <div className="glass rounded-[2rem] p-8 border border-white/5 relative overflow-hidden group">
-            <div className="absolute -top-24 -right-24 w-48 h-48 bg-primary/10 rounded-full blur-[60px] group-hover:bg-primary/20 transition-all duration-700" />
-            <WeatherWidget />
-          </div>
-          <TravelTimeline />
+          {trips.length > 0 && (
+            <>
+              <div className="glass rounded-[2rem] p-8 border border-white/5 relative overflow-hidden group">
+                <div className="absolute -top-24 -right-24 w-48 h-48 bg-primary/10 rounded-full blur-[60px] group-hover:bg-primary/20 transition-all duration-700" />
+                <WeatherWidget />
+              </div>
+              <TravelTimeline />
+            </>
+          )}
           <div className="glass rounded-[2rem] p-8 border border-white/5 bg-gradient-to-br from-primary/5 to-transparent">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 bg-primary/20 rounded-xl flex items-center justify-center">

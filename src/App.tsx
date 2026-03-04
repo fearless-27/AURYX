@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { motion } from "framer-motion";
 import { Routes, Route, useNavigate } from 'react-router-dom';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
+import { fetchStats } from '@/lib/api';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
@@ -14,7 +15,6 @@ import {
   Plane,
   Menu,
   X,
-  ArrowRight,
   Sparkles,
   Compass,
   Instagram,
@@ -24,25 +24,37 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Toaster } from "@/components/ui/toaster";
+import { useToast } from "@/hooks/use-toast";
 import AuthModal from '@/components/AuthModal';
 import DashboardLayout from '@/components/layout/DashboardLayout';
-import Index from './pages/Index';
-import MyTrips from './pages/MyTrips';
-import CreateTrip from './pages/CreateTrip';
-import TripDetail from './pages/TripDetail';
-import CalendarView from './pages/CalendarView';
-import Explore from './pages/Explore';
-import Budget from './pages/Budget';
-import Profile from './pages/Profile';
-import NotFound from './pages/NotFound';
+
+// Lazy-loaded pages for code splitting
+const Index = lazy(() => import('./pages/Index'));
+const MyTrips = lazy(() => import('./pages/MyTrips'));
+const CreateTrip = lazy(() => import('./pages/CreateTrip'));
+const TripDetail = lazy(() => import('./pages/TripDetail'));
+const CalendarView = lazy(() => import('./pages/CalendarView'));
+const Explore = lazy(() => import('./pages/Explore'));
+const Budget = lazy(() => import('./pages/Budget'));
+const Profile = lazy(() => import('./pages/Profile'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+
+// Page loading fallback
+const PageLoader = () => (
+  <div className="flex items-center justify-center min-h-[60vh]">
+    <div className="w-10 h-10 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
+  </div>
+);
 
 gsap.registerPlugin(ScrollTrigger);
 
 function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
+  const { toast } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [visible, setVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
+  const [newsletterEmail, setNewsletterEmail] = useState("");
 
   // Refs for 3D animations
   const heroRef = useRef<HTMLDivElement>(null);
@@ -60,15 +72,13 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
   const welcomeSectionRef = useRef<HTMLDivElement>(null);
   const welcomeImageRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const discoverSectionRef = useRef<HTMLDivElement>(null);
-  const discoverImageRef = useRef<HTMLImageElement>(null);
+
   const sec2BgRef = useRef<HTMLDivElement>(null);
   const featBgRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
-
       // Control background style (already exists)
       setScrolled(currentScrollY > 100);
 
@@ -83,8 +93,11 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
 
       setLastScrollY(currentScrollY);
     };
+
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+    };
   }, [lastScrollY]);
 
   useEffect(() => {
@@ -131,20 +144,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
         });
       }
 
-      // Discover section image parallax
-      if (discoverImageRef.current && discoverSectionRef.current) {
-        gsap.to(discoverImageRef.current, {
-          yPercent: 30,
-          scale: 1.2,
-          ease: "none",
-          scrollTrigger: {
-            trigger: discoverSectionRef.current,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: true
-          }
-        });
-      }
+
 
       // Marquee - 3D rotation on scroll
       if (marqueeRef.current) {
@@ -500,12 +500,12 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
     { name: "Bali", country: "Indonesia", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80" },
     { name: "New York", country: "USA", image: "https://images.unsplash.com/photo-1485871981521-5b1fd3805eee?auto=format&fit=crop&w=800&q=80" },
     { name: "London", country: "UK", image: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80" },
-    { name: "Dubai", country: "UAE", image: "https://images.unsplash.com/photo-1512453979798-5eaad0df3b03?auto=format&fit=crop&w=800&q=80" },
+    { name: "Dubai", country: "UAE", image: "https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=800&q=80" },
     { name: "Sydney", country: "Australia", image: "https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=800&q=80" },
     { name: "Cairo", country: "Egypt", image: "https://images.unsplash.com/photo-1572252009286-268acec5ca0a?auto=format&fit=crop&w=800&q=80" },
-    { name: "Amalfi", country: "Italy", image: "https://images.unsplash.com/photo-1633321088394-8db742717512?auto=format&fit=crop&w=800&q=80" }
+    { name: "Amalfi", country: "Italy", image: "https://images.unsplash.com/photo-1516483642785-e91a595db7df?auto=format&fit=crop&w=800&q=80" }
   ];
-  const [stats, setStats] = useState<{ totalUsers: number; totalTrips: number; recentUsers: any[] }>({ totalUsers: 0, totalTrips: 0, recentUsers: [] });
+  const [stats, setStats] = useState<{ totalUsers: number; totalTrips: number; recentUsers: { name: string; initials: string }[] }>({ totalUsers: 0, totalTrips: 0, recentUsers: [] });
 
   // Hero image carousel
   const carouselImages = [
@@ -544,13 +544,13 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
       setTransitionStyle((prev) => (prev + 1) % transitionStyles.length);
     }, 3000);
     return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentSlide]);
 
   useEffect(() => {
-    fetch('http://localhost:3001/api/stats')
-      .then(res => res.json())
+    fetchStats()
       .then(data => setStats(data))
-      .catch(err => console.error('Failed to fetch stats:', err));
+      .catch(() => { /* stats unavailable — use defaults */ });
   }, []);
 
   return (
@@ -569,10 +569,10 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
           <div className="max-w-[1800px] mx-auto px-8 lg:px-16 py-6 flex items-center justify-between">
             <a href="#" className="flex items-center gap-4 group">
               <div className="w-12 h-12 rounded-2xl overflow-hidden flex items-center justify-center border border-white/10 group-hover:border-primary/50 transition-all duration-500 group-hover:scale-105">
-                <img src="/logo.png" alt="GlobeTrotter Logo" className="w-full h-full object-cover scale-110" />
+                <img src="/logo.png" alt="AURYX Logo" className="w-full h-full object-cover scale-110" />
               </div>
               <span className="font-display text-2xl tracking-tighter text-white group-hover:text-primary transition-colors">
-                GLOBETROTTER
+                AURYX
               </span>
             </a>
 
@@ -615,7 +615,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
                   <a key={link} href={`#${link.toLowerCase().replace(/\s+/g, '-')}`} onClick={() => setMenuOpen(false)} className="text-xl font-display text-white/70 hover:text-primary transition-colors">{link}</a>
                 ))}
                 <Button
-                  className="bg-primary hover:bg-primary/80 text-black rounded-full w-full py-6 font-black uppercase tracking-widest"
+                  className="bg-primary hover:bg-primary/80 text-black rounded-full w-full py-4 sm:py-6 font-black uppercase tracking-widest text-sm"
                   onClick={() => {
                     setMenuOpen(false);
                     onOpenAuth();
@@ -657,28 +657,28 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
                   <span className="text-[10px] font-black text-white/70 uppercase tracking-[0.3em]">The Future of Global Exploration</span>
                 </div>
 
-                <h1 className="font-display text-5xl sm:text-7xl lg:text-8xl xl:text-[7rem] text-white leading-[0.85] mb-6 tracking-tighter">
+                <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl xl:text-[7rem] text-white leading-[0.9] sm:leading-[0.85] mb-6 tracking-tighter">
                   CHART NEW <br />
                   <span className="relative inline-block mt-2">
                     <span className="relative z-10 text-[#e9c46a] italic">PATHS</span>
-                    <span className="absolute -bottom-4 left-0 w-full h-6 bg-[#e9c46a]/10 -skew-x-12 blur-md"></span>
+                    <span className="absolute -bottom-2 sm:-bottom-4 left-0 w-full h-4 sm:h-6 bg-[#e9c46a]/10 -skew-x-12 blur-md"></span>
                   </span>
                 </h1>
 
                 <p className="text-base lg:text-lg text-white/50 mb-8 max-w-xl leading-relaxed font-medium">
-                  GlobeTrotter — the art of celestial navigation for the modern explorer.
+                  AURYX — the art of celestial navigation for the modern explorer.
                   Transcend the ordinary and script your own legend among the stars of travel.
                 </p>
 
-                <div className="flex flex-wrap gap-6 items-center">
+                <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start sm:items-center">
                   <Button
-                    className="bg-primary hover:bg-primary/90 text-black rounded-full px-12 py-8 text-xs font-black uppercase tracking-widest group gold-glow shadow-2xl transition-all duration-500"
+                    className="bg-primary hover:bg-primary/90 text-black rounded-full px-8 sm:px-12 py-6 sm:py-8 text-xs font-black uppercase tracking-widest group gold-glow shadow-2xl transition-all duration-500 w-full sm:w-auto"
                     onClick={() => onOpenAuth()}
                   >
                     Start Planning
                   </Button>
                   <Button
-                    className="bg-primary hover:bg-primary/90 text-black rounded-full px-12 py-8 text-xs font-black uppercase tracking-widest group gold-glow shadow-2xl transition-all duration-500"
+                    className="bg-primary/10 hover:bg-primary/20 text-white rounded-full px-8 sm:px-12 py-6 sm:py-8 text-xs font-black uppercase tracking-widest group border border-primary/20 transition-all duration-500 w-full sm:w-auto"
                     onClick={() => {
                       const el = document.getElementById('destinations');
                       el?.scrollIntoView({ behavior: 'smooth' });
@@ -910,7 +910,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
                 <span className="text-gradient-gold italic pr-4">FUTURE MEMORIES</span>
               </h2>
               <p className="text-base md:text-lg text-white/30 max-w-2xl mx-auto font-medium">
-                Vantura provides the world-class toolkit required to build, track, and share
+                AURYX provides the world-class toolkit required to build, track, and share
                 legendary adventures with surgical precision.
               </p>
             </div>
@@ -947,30 +947,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
           </div>
         </section>
 
-        {/* Full Width Section - Cinematic Solid Black */}
-        <section ref={discoverSectionRef} className="relative h-[80vh] overflow-hidden bg-[#050505]">
-          <div className="absolute inset-0 z-0 bg-[#050505]"></div>
 
-          {/* Grain and Atmos */}
-          <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.03] pointer-events-none z-[1]" />
-          <div className="absolute top-0 left-0 w-full h-32 bg-gradient-to-b from-[#050505] to-transparent z-[1]" />
-
-          <div className="absolute bottom-0 left-0 right-0 p-8 lg:p-24 z-10">
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              className="max-w-4xl"
-            >
-              <h2 className="font-display text-6xl lg:text-9xl text-white mb-8 leading-[0.85] tracking-tighter">
-                UNVEIL THE <br />
-                <span className="text-[#e2b170] italic">UNSEEN</span>
-              </h2>
-              <p className="text-xl text-white/40 max-w-xl font-medium leading-relaxed">
-                Step into the realm of rare experiences and curate your life's greatest masterpiece.
-              </p>
-            </motion.div>
-          </div>
-        </section>
 
         {/* Best Features - 3D Section Cinematic Upgrade */}
         <section ref={bestFeaturesRef} className="py-32 bg-[#050505] relative overflow-hidden" style={{ perspective: '1500px' }}>
@@ -1076,24 +1053,25 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 auto-rows-[280px]">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 auto-rows-[250px] sm:auto-rows-[280px]">
               {destinations.map((dest, index) => (
                 <motion.div
                   key={index}
-                  whileHover={{ y: -10 }}
-                  className={`dest-card group relative overflow-hidden rounded-[2.5rem] cursor-pointer transition-all duration-700 border border-white/5 shadow-2xl ${index === 0 ? 'lg:col-span-2 lg:row-span-2' :
-                    index === 3 ? 'lg:row-span-2' :
-                      index === 4 ? 'lg:col-span-2' : ''
+                  whileHover={{ y: -10, scale: 1.01 }}
+                  whileTap={{ scale: 0.98 }}
+                  className={`dest-card group relative overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] cursor-pointer transition-all duration-700 border border-white/5 shadow-2xl ${index === 0 ? 'md:col-span-2 md:row-span-2' :
+                    index === 3 ? 'md:row-span-2' :
+                      index === 10 ? 'md:col-span-2' : ''
                     }`}
                 >
                   {/* Overlay Gradient */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-80 group-hover:opacity-100 transition-opacity z-10"></div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-80 group-hover:opacity-90 transition-opacity z-10"></div>
 
                   {/* Image */}
                   <img
                     src={dest.image}
                     alt={dest.name}
-                    className="w-full h-full object-cover grayscale-[0.2] group-hover:grayscale-0 group-hover:scale-110 transition-transform duration-1000"
+                    className="w-full h-full object-cover grayscale-[0.4] group-hover:grayscale-0 group-hover:scale-110 transition-all duration-[1.5s] ease-out"
                   />
 
                   {/* Badges */}
@@ -1203,7 +1181,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
               </motion.div>
               <h2 className="font-display text-5xl lg:text-8xl text-white mb-8 leading-[0.9]">
                 JOURNEY <br />
-                <span className="text-[#e2b170] italic">ENGINEERING</span>
+                <span className="text-[#e2b170] italic">MAPPING</span>
               </h2>
               <p className="text-lg text-white/30 font-medium max-w-xl mx-auto">
                 Architect your perfect adventure in four streamlined steps,
@@ -1271,7 +1249,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
                 </h2>
                 <p className="text-xl text-white/30 mb-12 max-w-xl mx-auto font-medium leading-relaxed">
                   The world is a canvas of untold stories. Begin your most
-                  sophisticated journey today with GlobeTrotter.
+                  sophisticated journey today with AURYX.
                 </p>
                 <div className="flex flex-wrap justify-center gap-6">
                   <Button
@@ -1296,9 +1274,9 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
               <div>
                 <div className="flex items-center gap-2 mb-8 group">
                   <div className="w-12 h-12 rounded-full overflow-hidden flex items-center justify-center bg-white/[0.03] border border-white/10 group-hover:border-primary/50 transition-colors">
-                    <img src="/logo.png" alt="GlobeTrotter Logo" className="w-full h-full object-cover" />
+                    <img src="/logo.png" alt="AURYX Logo" className="w-full h-full object-cover" />
                   </div>
-                  <span className="font-display text-2xl tracking-tight text-white group-hover:text-[#e2b170] transition-colors">GLOBETROTTER</span>
+                  <span className="font-display text-2xl tracking-tight text-white group-hover:text-[#e2b170] transition-colors">AURYX</span>
                 </div>
                 <p className="text-white/30 text-sm mb-8 leading-relaxed font-medium">
                   Empowering personalized travel planning. Dream, design, and
@@ -1333,7 +1311,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
                   <li><a href="#" className="text-white/30 hover:text-[#e2b170] text-sm transition-colors">About Us</a></li>
                   <li><a href="#" className="text-white/30 hover:text-[#e2b170] text-sm transition-colors">Careers</a></li>
                   <li><a href="#" className="text-white/30 hover:text-[#e2b170] text-sm transition-colors">Blog</a></li>
-                  <li><a href="#" className="text-white/30 hover:text-[#e2b170] text-sm transition-colors">Contact</a></li>
+                  <li><a href="mailto:gobi56529@gmail.com?subject=Contact%20Inquiry%20-%20AURYX" className="text-white/30 hover:text-[#e2b170] text-sm transition-colors">Contact</a></li>
                 </ul>
               </div>
 
@@ -1346,9 +1324,41 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
                   <input
                     type="email"
                     placeholder="Your email"
+                    value={newsletterEmail}
+                    onChange={(e) => setNewsletterEmail(e.target.value)}
                     className="flex-1 bg-white/[0.03] border border-white/10 rounded-full px-6 py-4 text-sm text-white focus:outline-none focus:border-primary/50 transition-colors"
                   />
-                  <Button className="bg-[#14b8a6] hover:bg-[#5eead4] text-white rounded-full px-6">
+                  <Button
+                    className="bg-[#14b8a6] hover:bg-[#5eead4] text-white rounded-full px-6"
+                    onClick={() => {
+                      if (!newsletterEmail) {
+                        toast({
+                          title: "Observation Denied",
+                          description: "Please enter a valid mission coordinates (email).",
+                          variant: "destructive"
+                        });
+                        return;
+                      }
+                      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                      if (!emailRegex.test(newsletterEmail)) {
+                        toast({
+                          title: "Signal Distortion",
+                          description: "The provided frequency (email) is invalid.",
+                          variant: "destructive"
+                        });
+                        return;
+                      }
+
+                      toast({
+                        title: "Channel Opened",
+                        description: "Preparing tactical newsletter dispatch sequence."
+                      });
+
+                      const subject = encodeURIComponent("Newsletter Subscription Request");
+                      const body = encodeURIComponent(`Hello,\n\nI would like to subscribe to the AURYX newsletter using my email: ${newsletterEmail}\n\nThank you!`);
+                      window.location.href = `mailto:gobi56529@gmail.com?subject=${subject}&body=${body}`;
+                    }}
+                  >
                     <Mail className="w-5 h-5" />
                   </Button>
                 </div>
@@ -1357,7 +1367,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
 
             <div className="pt-12 flex flex-col md:flex-row justify-between items-center gap-6">
               <p className="text-white/20 text-xs font-medium">
-                © 2026 Vantura. Institutional Travel Architecture.
+                © 2026 AURYX. Institutional Travel Architecture.
               </p>
               <div className="flex gap-8">
                 <a href="#" className="text-white/20 hover:text-white text-xs transition-colors">Privacy Protocol</a>
@@ -1374,8 +1384,42 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
 
 function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const [cursorExpanded, setCursorExpanded] = useState(false);
   const navigate = useNavigate();
   const hasNavigated = useRef(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollHeight > 0) {
+        setScrollProgress((window.scrollY / scrollHeight) * 100);
+      }
+    };
+
+    const handleMouseMove = (e: MouseEvent) => {
+      setMousePos({ x: e.clientX, y: e.clientY });
+    };
+
+    const handleMouseOver = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.closest('button, a, input, [role="button"]')) {
+        setCursorExpanded(true);
+      } else {
+        setCursorExpanded(false);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseover', handleMouseOver);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseover', handleMouseOver);
+    };
+  }, []);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -1397,25 +1441,50 @@ function App() {
 
   return (
     <>
-      <Routes>
-        <Route path="/" element={<LandingPage onOpenAuth={() => setIsAuthOpen(true)} />} />
-        <Route path="/dashboard" element={<DashboardLayout />}>
-          <Route index element={<Index />} />
-          <Route path="trips" element={<MyTrips />} />
-          <Route path="trips/:id" element={<TripDetail />} />
-          <Route path="create-trip" element={<CreateTrip />} />
-          <Route path="calendar" element={<CalendarView />} />
-          <Route path="explore" element={<Explore />} />
-          <Route path="budget" element={<Budget />} />
-          <Route path="profile" element={<Profile />} />
-        </Route>
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          <Route path="/" element={<LandingPage onOpenAuth={() => setIsAuthOpen(true)} />} />
+          <Route path="/dashboard" element={<DashboardLayout />}>
+            <Route index element={<Index />} />
+            <Route path="trips" element={<MyTrips />} />
+            <Route path="trips/:id" element={<TripDetail />} />
+            <Route path="create-trip" element={<CreateTrip />} />
+            <Route path="edit-trip/:id" element={<CreateTrip />} />
+            <Route path="calendar" element={<CalendarView />} />
+            <Route path="explore" element={<Explore />} />
+            <Route path="budget" element={<Budget />} />
+            <Route path="profile" element={<Profile />} />
+          </Route>
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
       <AuthModal
         isOpen={isAuthOpen}
         onClose={() => setIsAuthOpen(false)}
       />
       <Toaster />
+
+      {/* Custom Tactical Cursor */}
+      <div
+        className="fixed w-8 h-8 pointer-events-none z-[9999] hidden lg:block transition-transform duration-100 ease-out"
+        style={{
+          left: mousePos.x,
+          top: mousePos.y,
+          transform: `translate(-50%, -50%) scale(${cursorExpanded ? 1.5 : 1})`,
+        }}
+      >
+        <div className="absolute inset-0 border border-primary/50 rounded-full animate-pulse"></div>
+        <div className="absolute inset-0 border border-primary/30 rounded-full scale-150 opacity-20"></div>
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-1 bg-primary rounded-full shadow-[0_0_10px_#e2b170]"></div>
+      </div>
+
+      {/* Scroll Progress Indicator */}
+      <div className="fixed top-0 left-0 w-full h-1 z-[100] origin-left bg-white/5">
+        <div
+          className="h-full bg-gradient-to-r from-primary to-[#e2b170] shadow-[0_0_15px_#e2b170]"
+          style={{ width: `${scrollProgress}%` }}
+        />
+      </div>
     </>
   );
 }

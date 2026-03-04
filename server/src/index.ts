@@ -3,26 +3,37 @@ import * as Sentry from "@sentry/node";
 import { nodeProfilingIntegration } from "@sentry/profiling-node";
 import express, { Request, Response } from "express";
 import cors from "cors";
+import rateLimit from "express-rate-limit";
 import admin from "firebase-admin";
 import tripRouter from "./routes/trips.js";
 import favoriteRouter from "./routes/favorites.js";
 import statsRouter from "./routes/stats.js";
+import path from "path";
+import { fileURLToPath } from "url";
 
-// Sentry Initialization
-Sentry.init({
-    dsn: process.env.SENTRY_DSN,
-    integrations: [
-        nodeProfilingIntegration(),
-    ],
-    // Tracing
-    tracesSampleRate: 1.0, //  Capture 100% of the transactions
-});
+// Sentry Initialization (only in production with a valid DSN)
+const SENTRY_DSN = process.env.SENTRY_DSN;
+const IS_PROD = process.env.NODE_ENV === "production";
+
+if (SENTRY_DSN && IS_PROD) {
+    Sentry.init({
+        dsn: SENTRY_DSN,
+        integrations: [
+            nodeProfilingIntegration(),
+        ],
+        tracesSampleRate: 1.0,
+    });
+}
 
 /* ═══════════════════════════════════════
    CONFIG
    ═══════════════════════════════════════ */
 const app = express();
 const PORT = parseInt(process.env.PORT || "3001", 10);
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const FRONTEND_PATH = path.join(__dirname, "../../dist");
 
 // Firebase Admin
 if (!admin.apps.length) {
@@ -40,13 +51,23 @@ app.use(cors({
     origin: ALLOWED_ORIGINS,
     credentials: true,
 }));
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
+
+// Rate limiting — 100 requests per 15 minutes per IP
+const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many requests, please try again later." },
+});
+app.use("/api/", apiLimiter);
 
 /* ═══════════════════════════════════════
    ROUTES
    ═══════════════════════════════════════ */
 
-/* ── Health Check (public) ── */
+/* ── Health Check (public, not rate-limited) ── */
 app.get("/api/health", (_req: Request, res: Response) => {
     res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
@@ -69,7 +90,7 @@ app.get("/api/location/search", async (req: Request, res: Response) => {
             `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q as string)}&limit=5&addressdetails=1`,
             {
                 headers: {
-                    "User-Agent": "Vantura-App/1.0 (contact: support@vantura.com)",
+                    "User-Agent": "AURYX-App/1.0 (contact: support@auryx.com)",
                 },
             }
         );
@@ -89,16 +110,26 @@ app.get("/api/location/search", async (req: Request, res: Response) => {
 /* ═══════════════════════════════════════
    START
    ═══════════════════════════════════════ */
-// Basic health check
-app.get("/api/health", (_req: Request, res: Response) => {
-    res.json({ status: "ok", timestamp: new Date().toISOString() });
-});
 
-// Sentry error handler
-Sentry.setupExpressErrorHandler(app);
+// Sentry error handler (only in production)
+if (SENTRY_DSN && IS_PROD) {
+    Sentry.setupExpressErrorHandler(app);
+}
+
+/* ── Serve Frontend (Production only) ── */
+if (IS_PROD) {
+    app.use(express.static(FRONTEND_PATH));
+
+    // Catch-all route to serve React's index.html for client-side routing
+    app.get("*", (req: Request, res: Response) => {
+        // Only serve index.html if it's not an API request
+        if (!req.path.startsWith("/api/")) {
+            res.sendFile(path.join(FRONTEND_PATH, "index.html"));
+        }
+    });
+}
 
 app.listen(PORT, () => {
-    console.log(`\n🚀 Vantura API server running on http://localhost:${PORT}`);
+    console.log(`\n🚀 AURYX API server running on http://localhost:${PORT}`);
     console.log(`   Health check: http://localhost:${PORT}/api/health\n`);
 });
-

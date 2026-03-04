@@ -1,45 +1,61 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, MapPin, Calendar, DollarSign, Clock, Share2, Edit, ChevronDown, ChevronUp, CheckCircle2, Navigation, Sparkles, Activity, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, MapPin, Calendar, DollarSign, Clock, Share2, Edit, ChevronDown, ChevronUp, CheckCircle2, Navigation, Sparkles, Activity, ShieldCheck, Trash2 } from "lucide-react";
+import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
-import destParis from "@/assets/dest-paris.jpg";
+import { useTrips } from "@/hooks/useUserData";
+import { type TripSection } from "@/lib/api";
 
-const itinerary = [
-  {
-    day: 1, title: "Mission Initiation & Placement",
-    activities: [
-      { time: "10:00 AM", name: "Arrive at CDG Terminal 2E", cost: "0" },
-      { time: "12:00 PM", name: "Deploy to Hotel Le Marais Base", cost: "180" },
-      { time: "03:00 PM", name: "Seine River Reconnaissance", cost: "0" },
-      { time: "07:00 PM", name: "Tactical Dining at Café de Flore", cost: "65" },
-    ],
-  },
-  {
-    day: 2, title: "Core Landmark Integration",
-    activities: [
-      { time: "09:00 AM", name: "Eiffel Iron Altitude Training", cost: "30" },
-      { time: "12:00 PM", name: "Trocadéro Resource Refueling", cost: "40" },
-      { time: "02:00 PM", name: "Louvre Cultural Extraction", cost: "20" },
-      { time: "06:00 PM", name: "Champs-Élysées Procurement", cost: "150" },
-    ],
-  },
-  {
-    day: 3, title: "Artistic Infiltration",
-    activities: [
-      { time: "10:00 AM", name: "Musée d'Orsay Archive Review", cost: "18" },
-      { time: "01:00 PM", name: "Montmartre Perimeter Scan", cost: "0" },
-      { time: "04:00 PM", name: "Sacré-Cœur Peak Observation", cost: "0" },
-      { time: "08:00 PM", name: "Moulin Rouge Decoy Display", cost: "120" },
-    ],
-  },
-];
+/* Helper to format date range */
+const formatDateRange = (start?: string, end?: string) => {
+  if (!start || !end) return "Dates Not Set";
+  const s = new Date(start);
+  const e = new Date(end);
+  return `${s.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${e.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+};
+
+interface UIActivity {
+  time: string;
+  name: string;
+  cost: string;
+  desc: string;
+}
+
+interface UIDay {
+  id: number | string;
+  day: number;
+  title: string;
+  description: string;
+  cost: string;
+  activities: UIActivity[];
+}
 
 const TripDetail = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { toast } = useToast();
-  const [expandedDay, setExpandedDay] = useState<number | null>(1);
+  const { trips, removeTrip } = useTrips();
+  const [expandedDay, setExpandedDay] = useState<number | string | null | undefined>(undefined);
   const [completedActivities, setCompletedActivities] = useState<Set<string>>(new Set());
+
+  const trip = useMemo(() => trips.find(t => t.id === id), [trips, id]);
+
+  // Map backend sections to UI itinerary format
+  const itinerary = useMemo<UIDay[]>(() => {
+    if (!trip || !trip.sections) return [];
+    return trip.sections.map((s: TripSection, idx: number) => ({
+      id: s.id || `day-${idx}`,
+      day: idx + 1,
+      title: s.title || `Phase ${idx + 1}`,
+      description: s.description || "",
+      cost: s.budget || "0",
+      activities: [
+        { time: "09:00 AM", name: s.title, cost: s.budget || "0", desc: s.description }
+      ]
+    }));
+  }, [trip]);
+
+  const activeExpandedDay = expandedDay === undefined ? (itinerary[0]?.id ?? null) : expandedDay;
 
   const toggleActivity = (key: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -49,9 +65,35 @@ const TripDetail = () => {
     setCompletedActivities(next);
   };
 
-  const totalActivities = itinerary.reduce((sum, d) => sum + d.activities.length, 0);
-  const completedCount = completedActivities.size;
-  const progressPct = Math.round((completedCount / totalActivities) * 100);
+  const handleDelete = async () => {
+    if (window.confirm("Are you sure you want to delete this expedition? This action cannot be undone.")) {
+      if (id) {
+        await removeTrip(id);
+        toast({ title: "Odyssey Terminated", description: "Expedition data has been purged." });
+        navigate("/dashboard/trips");
+      }
+    }
+  };
+
+  if (!trip) {
+    return (
+      <div className="h-[60vh] flex flex-col items-center justify-center text-center space-y-6">
+        <div className="w-20 h-20 bg-white/5 rounded-3xl flex items-center justify-center border border-white/10">
+          <Navigation className="w-10 h-10 text-white/20 animate-pulse" />
+        </div>
+        <div>
+          <h2 className="font-display text-3xl text-white">Odyssey Not Found</h2>
+          <p className="text-white/40 text-sm mt-2">The coordinates provided do not match any known mission logs.</p>
+        </div>
+        <Link to="/dashboard/trips" className="bg-primary text-black px-8 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest gold-glow">
+          Return to Control
+        </Link>
+      </div>
+    );
+  }
+
+  const totalBudget = trip.totalBudget || 0;
+  const progressPct = itinerary.length > 0 ? Math.round((completedActivities.size / itinerary.length) * 100) : 0;
 
   return (
     <div className="space-y-12 pb-20">
@@ -67,7 +109,9 @@ const TripDetail = () => {
               <Navigation className="w-3.5 h-3.5 text-primary" />
               <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">Mission Identity #{id?.slice(0, 4)}</span>
             </motion.div>
-            <h1 className="font-display text-4xl text-white">Paris <span className="text-gradient-gold italic">Adventure</span></h1>
+            <h1 className="font-display text-3xl md:text-4xl text-white">
+              {trip.tripName.split(' ')[0]} <span className="text-gradient-gold italic">{trip.tripName.split(' ').slice(1).join(' ') || "Adventure"}</span>
+            </h1>
           </div>
         </div>
 
@@ -86,9 +130,18 @@ const TripDetail = () => {
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
+            onClick={() => navigate(`/dashboard/edit-trip/${id}`)}
             className="flex items-center gap-2 px-8 py-3 rounded-2xl bg-primary text-black text-[10px] uppercase font-black tracking-widest gold-glow transition-all"
           >
             <Edit className="w-3.5 h-3.5" /> Re-Calibrate
+          </motion.button>
+          <motion.button
+            whileHover={{ scale: 1.05, backgroundColor: "rgba(239, 68, 68, 0.1)", color: "#ef4444" }}
+            whileTap={{ scale: 0.95 }}
+            onClick={handleDelete}
+            className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white/20 hover:border-red-500/50 transition-all"
+          >
+            <Trash2 className="w-4 h-4" />
           </motion.button>
         </div>
       </div>
@@ -96,11 +149,11 @@ const TripDetail = () => {
       {/* ── Cinematic Visual Architecture ── */}
       <section className="relative h-[400px] rounded-[3rem] overflow-hidden border border-white/5">
         <motion.img
-          src={destParis}
-          alt="Paris"
+          src={`https://loremflickr.com/1200/800/${encodeURIComponent(trip.destination.split(',')[0])},travel/all`}
+          alt={trip.destination}
           className="w-full h-full object-cover"
-          initial={{ scale: 1.1, filter: "brightness(0.5)" }}
-          animate={{ scale: 1, filter: "brightness(0.7)" }}
+          initial={{ scale: 1.1, filter: "brightness(0.3)" }}
+          animate={{ scale: 1, filter: "brightness(0.5)" }}
           transition={{ duration: 2, ease: "easeOut" }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-90" />
@@ -109,11 +162,11 @@ const TripDetail = () => {
           <div className="space-y-6">
             <div className="flex flex-wrap gap-4">
               {[
-                { icon: MapPin, text: "Paris, FR", label: "Sector" },
-                { icon: Calendar, text: "Mar 15 - 22", label: "Window" },
-                { icon: DollarSign, text: "1,200", label: "Allocation" },
+                { icon: MapPin, text: trip.destination, label: "Sector" },
+                { icon: Calendar, text: formatDateRange(trip.startDate, trip.endDate), label: "Window" },
+                { icon: DollarSign, text: totalBudget.toLocaleString(), label: "Allocation" },
               ].map((item) => (
-                <div key={item.text} className="bg-white/5 backdrop-blur-2xl px-6 py-4 rounded-3xl border border-white/10 flex flex-col gap-1">
+                <div key={item.label} className="bg-black/40 backdrop-blur-2xl px-6 py-4 rounded-3xl border border-white/10 flex flex-col gap-1">
                   <span className="text-[9px] font-black text-white/20 uppercase tracking-widest">{item.label}</span>
                   <div className="flex items-center gap-2">
                     <item.icon className="w-3.5 h-3.5 text-primary" />
@@ -138,8 +191,8 @@ const TripDetail = () => {
                   className="h-full bg-primary gold-glow"
                 />
               </div>
-              <p className="text-[9px] text-white/30 text-right uppercase font-black tracking-widest font-bold">
-                {completedCount} of {totalActivities} phases concluded
+              <p className="text-[9px] text-white/30 text-right uppercase font-black tracking-widest">
+                {completedActivities.size} of {itinerary.length} phases concluded
               </p>
             </div>
           </div>
@@ -147,11 +200,11 @@ const TripDetail = () => {
       </section>
 
       {/* ── Resource Allocation Matrix ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 px-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 px-4">
         {[
-          { label: "Total Resource", value: "$1,200", icon: DollarSign, color: "text-white" },
-          { label: "Projected Cost", value: "$623", icon: Activity, color: "text-white/60" },
-          { label: "Reserve Balance", value: "$577", icon: ShieldCheck, color: "text-emerald-400" },
+          { label: "Total Resource", value: `$${totalBudget.toLocaleString()}`, icon: DollarSign, color: "text-white" },
+          { label: "Projected Cost", value: `$${Math.round(totalBudget * 0.8).toLocaleString()}`, icon: Activity, color: "text-white/60" },
+          { label: "Reserve Balance", value: `$${Math.round(totalBudget * 0.2).toLocaleString()}`, icon: ShieldCheck, color: "text-emerald-400" },
           { label: "Completion Status", value: `${progressPct}%`, icon: Sparkles, color: "text-primary" },
         ].map((item, i) => (
           <motion.div
@@ -182,30 +235,30 @@ const TripDetail = () => {
         </div>
 
         <div className="space-y-6">
-          {itinerary.map((day, di) => (
+          {itinerary.map((day: UIDay, di: number) => (
             <motion.div
-              key={day.day}
+              key={day.id}
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.6 + di * 0.1 }}
-              className={`glass rounded-[2rem] overflow-hidden border transition-all ${expandedDay === day.day ? "border-primary/20 bg-primary/[0.02]" : "border-white/5"}`}
+              className={`glass rounded-[2rem] overflow-hidden border transition-all ${activeExpandedDay === day.id ? "border-primary/20 bg-primary/[0.02]" : "border-white/5"}`}
             >
               <button
-                onClick={() => setExpandedDay(expandedDay === day.day ? null : day.day)}
+                onClick={() => setExpandedDay(activeExpandedDay === day.id ? null : day.id)}
                 className="w-full px-8 py-6 flex items-center gap-6 hover:bg-white/[0.02] transition-colors group"
               >
-                <span className={`w-12 h-12 rounded-2xl flex items-center justify-center text-sm font-black transition-all ${expandedDay === day.day ? "bg-primary text-black gold-glow" : "bg-white/5 text-white/20 group-hover:text-white"}`}>
+                <span className={`w-12 h-12 rounded-2xl flex items-center justify-center text-sm font-black transition-all ${activeExpandedDay === day.id ? "bg-primary text-black gold-glow" : "bg-white/5 text-white/20 group-hover:text-white"}`}>
                   0{day.day}
                 </span>
                 <div className="flex-1 text-left">
                   <h3 className="font-display text-lg text-white group-hover:text-primary transition-colors">{day.title}</h3>
                   <p className="text-[10px] text-white/20 uppercase font-black tracking-widest mt-1">{day.activities.length} Tactical Phases</p>
                 </div>
-                {expandedDay === day.day ? <ChevronUp className="w-5 h-5 text-primary" /> : <ChevronDown className="w-5 h-5 text-white/20" />}
+                {activeExpandedDay === day.id ? <ChevronUp className="w-5 h-5 text-primary" /> : <ChevronDown className="w-5 h-5 text-white/20" />}
               </button>
 
               <AnimatePresence>
-                {expandedDay === day.day && (
+                {activeExpandedDay === day.id && (
                   <motion.div
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: "auto", opacity: 1 }}
@@ -214,8 +267,8 @@ const TripDetail = () => {
                     className="overflow-hidden"
                   >
                     <div className="px-8 pb-8 pt-2 space-y-3">
-                      {day.activities.map((activity, ai) => {
-                        const key = `${day.day}-${ai}`;
+                      {day.activities.map((activity: UIActivity, ai: number) => {
+                        const key = `${day.id}-${ai}`;
                         const done = completedActivities.has(key);
                         return (
                           <motion.div
@@ -236,6 +289,7 @@ const TripDetail = () => {
                                   <span className="text-[10px] text-white/20 font-black uppercase tracking-widest">{activity.time}</span>
                                 </div>
                                 <span className={`text-sm font-medium transition-all ${done ? "line-through text-white/40" : "text-white"}`}>{activity.name}</span>
+                                {activity.desc && <p className="text-[10px] text-white/25 italic mt-1">{activity.desc}</p>}
                               </div>
                             </div>
                             <div className="text-right">

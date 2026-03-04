@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import {
   MapPin, Star, Globe, TrendingUp, Grid3X3, Map as MapIcon,
-  Compass, Heart, Plane, Activity
+  Compass, Heart, Plane
 } from "lucide-react";
 import { useState } from "react";
 import { useUserDataSet } from "@/hooks/useUserData";
@@ -89,7 +89,7 @@ const Explore = () => {
   const [category, setCategory] = useState<string>("All");
   const [continent, setContinent] = useState<string>("All");
   const [viewMode, setViewMode] = useState<"grid" | "map">("grid");
-  const [selectedMapLocation, setSelectedMapLocation] = useState<{ lat: number, lng: number, name: string } | null>(null);
+  const [selectedMapLocation, setSelectedMapLocation] = useState<{ lat: number, lng: number, name: string, image: string } | null>(null);
 
   const [favorites, setFavorites] = useUserDataSet("explore_favorites");
   const { toast } = useToast();
@@ -107,15 +107,20 @@ const Explore = () => {
     return matchSearch && matchCategory && matchContinent;
   });
 
-  const handleLocationSelect = (loc: any) => {
+  const handleLocationSelect = (loc: { display_name: string; lat: string; lon: string }) => {
     setQuery(loc.display_name);
     const lat = parseFloat(loc.lat);
     const lng = parseFloat(loc.lon);
-    setSelectedMapLocation({ lat, lng, name: loc.display_name });
+    const cityName = loc.display_name.split(',')[0].trim();
+
+    // Dynamic image for the selected location
+    const dynamicImage = `https://loremflickr.com/1200/800/${encodeURIComponent(cityName)},travel/all`;
+
+    setSelectedMapLocation({ lat, lng, name: loc.display_name, image: dynamicImage });
     setViewMode("map");
     toast({
       title: "Place Identified",
-      description: `Targeting coordinates for ${loc.display_name.split(',')[0]}...`
+      description: `Targeting coordinates for ${cityName}...`
     });
   };
 
@@ -132,7 +137,7 @@ const Explore = () => {
   };
 
   return (
-    <div className="space-y-10 pb-20">
+    <div className="max-w-7xl mx-auto space-y-10 pb-20 px-4 md:px-6">
       <section className="relative h-[320px] rounded-[2rem] overflow-hidden border border-white/[0.06]">
         <div className="absolute inset-0 grid grid-cols-4 grayscale-[0.5] opacity-40">
           {[destParis, destTokyo, destBali, destNyc].map((img, i) => (
@@ -333,25 +338,31 @@ const Explore = () => {
               className="h-full w-full grayscale-[0.2] brightness-[0.8] contrast-[1.2]"
             />
             {selectedMapLocation && (
-              <div className="absolute bottom-8 left-8 z-[1000] glass p-8 rounded-[2rem] border border-primary/20 max-w-sm backdrop-blur-3xl shadow-2xl">
-                <div className="flex items-center gap-4 mb-3">
-                  <div className="w-12 h-12 rounded-2xl bg-primary/20 flex items-center justify-center border border-primary/30 shadow-inner">
-                    <MapPin className="w-6 h-6 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="text-white font-bold text-lg">{selectedMapLocation.name.split(',')[0]}</h3>
-                    <p className="text-[10px] text-white/30 uppercase font-black tracking-widest">Target Selection</p>
-                  </div>
+              <div className="absolute bottom-8 left-8 z-[1000] glass p-0 rounded-[2.5rem] border border-primary/20 max-w-sm backdrop-blur-3xl shadow-2xl overflow-hidden">
+                <div className="relative h-32">
+                  <img src={selectedMapLocation.image} alt="" className="w-full h-full object-cover" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
                 </div>
-                <p className="text-xs text-white/40 leading-relaxed mb-6 italic line-clamp-2">
-                  Searching for local insights... {selectedMapLocation.name}
-                </p>
-                <button
-                  onClick={() => toast({ title: "Plotting Journey...", description: `Initializing mission for ${selectedMapLocation.name.split(',')[0]}` })}
-                  className="w-full py-4 bg-primary text-black text-[10px] font-black uppercase tracking-widest rounded-xl hover:shadow-[0_0_30px_rgba(250,180,40,0.4)] transition-all transform hover:-translate-y-1"
-                >
-                  Initiate Expedition
-                </button>
+                <div className="p-7 pt-2">
+                  <div className="flex items-center gap-4 mb-3">
+                    <div className="w-12 h-12 rounded-2xl bg-primary/20 flex items-center justify-center border border-primary/30 shadow-inner">
+                      <MapPin className="w-6 h-6 text-primary" />
+                    </div>
+                    <div>
+                      <h3 className="text-white font-bold text-lg">{selectedMapLocation.name.split(',')[0]}</h3>
+                      <p className="text-[10px] text-white/30 uppercase font-black tracking-widest">Target Selection</p>
+                    </div>
+                  </div>
+                  <p className="text-xs text-white/40 leading-relaxed mb-6 italic line-clamp-2">
+                    Visual identification confirmed for {selectedMapLocation.name}. Coordinates locked in.
+                  </p>
+                  <button
+                    onClick={() => toast({ title: "Plotting Journey...", description: `Initializing mission for ${selectedMapLocation.name.split(',')[0]}` })}
+                    className="w-full py-4 bg-primary text-black text-[10px] font-black uppercase tracking-widest rounded-xl hover:shadow-[0_0_30px_rgba(250,180,40,0.4)] transition-all transform hover:-translate-y-1"
+                  >
+                    Initiate Expedition
+                  </button>
+                </div>
               </div>
             )}
           </motion.div>

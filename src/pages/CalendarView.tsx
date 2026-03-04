@@ -142,7 +142,7 @@ const CalendarView = () => {
   const monthEvents = tripEvents.filter(e => e.month === currentMonth && e.year === currentYear);
 
   return (
-    <div className="space-y-8 pb-20">
+    <div className="max-w-7xl mx-auto space-y-8 pb-20 px-4 md:px-6">
 
       {/* ═══════════════════════════════════════════
           HERO HEADER — with destination photo collage
@@ -178,7 +178,9 @@ const CalendarView = () => {
                 <CalIcon className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <h1 className="font-display text-2xl text-white leading-none">Master Schedule</h1>
+                <h1 className="font-display text-2xl text-white leading-none">
+                  Mission <span className="text-gradient-gold italic">Schedule</span>
+                </h1>
                 <p className="text-[10px] text-white/30 font-bold uppercase tracking-[0.25em] mt-1">Travel Timeline · {currentYear}</p>
               </div>
             </motion.div>

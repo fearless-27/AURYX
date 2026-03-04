@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import LoginUI from './LoginUI';
 
 interface AuthModalProps {
@@ -6,21 +6,71 @@ interface AuthModalProps {
     onClose: () => void;
 }
 
-const AuthModal = ({ isOpen, onClose }: AuthModalProps) => {
-    const [shouldRender, setShouldRender] = useState(isOpen);
-    const [animateIn, setAnimateIn] = useState(false);
+/**
+ * Returns true after `delay` ms when `value` becomes true.
+ * Returns false immediately when `value` becomes false.
+ */
+function useDelayedTrue(value: boolean, delay: number): boolean {
+    const ref = useRef(false);
+    const cbsRef = useRef<Set<() => void>>(new Set());
 
     useEffect(() => {
-        if (isOpen) {
-            setShouldRender(true);
-            const timer = setTimeout(() => setAnimateIn(true), 10);
+        if (value) {
+            const timer = setTimeout(() => {
+                ref.current = true;
+                cbsRef.current.forEach((cb) => cb());
+            }, delay);
             return () => clearTimeout(timer);
         } else {
-            setAnimateIn(false);
-            const timer = setTimeout(() => setShouldRender(false), 500);
+            ref.current = false;
+            cbsRef.current.forEach((cb) => cb());
+        }
+    }, [value, delay]);
+
+    return useSyncExternalStore(
+        (cb) => {
+            cbsRef.current.add(cb);
+            return () => { cbsRef.current.delete(cb); };
+        },
+        () => ref.current
+    );
+}
+
+/**
+ * Returns true immediately when `value` becomes true.
+ * Returns false after `delay` ms when `value` becomes false.
+ */
+function useDelayedFalse(value: boolean, delay: number): boolean {
+    const ref = useRef(value);
+    const cbsRef = useRef<Set<() => void>>(new Set());
+
+    useEffect(() => {
+        if (value) {
+            ref.current = true;
+            cbsRef.current.forEach((cb) => cb());
+        } else {
+            const timer = setTimeout(() => {
+                ref.current = false;
+                cbsRef.current.forEach((cb) => cb());
+            }, delay);
             return () => clearTimeout(timer);
         }
-    }, [isOpen]);
+    }, [value, delay]);
+
+    return useSyncExternalStore(
+        (cb) => {
+            cbsRef.current.add(cb);
+            return () => { cbsRef.current.delete(cb); };
+        },
+        () => ref.current
+    );
+}
+
+const AuthModal = ({ isOpen, onClose }: AuthModalProps) => {
+    // Both hooks are always called unconditionally
+    const delayedClose = useDelayedFalse(isOpen, 500);
+    const animateIn = useDelayedTrue(isOpen, 10);
+    const shouldRender = isOpen || delayedClose;
 
     // Close on Escape key
     useEffect(() => {

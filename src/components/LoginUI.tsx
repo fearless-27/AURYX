@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import {
-    Lock, Facebook, Twitter, Mail, Eye, EyeOff, CheckCircle2,
+    Lock, Mail, Eye, EyeOff, CheckCircle2,
     Plane, MapPin, Compass, User, ArrowRight, Globe, AlertCircle,
     KeyRound, ArrowLeft, ShieldCheck, Send
 } from 'lucide-react';
@@ -9,17 +9,16 @@ import { FirebaseError } from 'firebase/app';
 import {
     auth,
     db,
-    googleProvider,
-    facebookProvider,
-    twitterProvider
+    googleProvider
 } from '@/lib/firebase';
+import { fetchStats } from '@/lib/api';
 import type {
     User as FirebaseUser,
     AuthProvider
 } from 'firebase/auth';
 import {
-    createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
     signInWithPopup,
     updateProfile,
     sendPasswordResetEmail
@@ -48,11 +47,10 @@ const LoginUI = () => {
     const [resetEmailSent, setResetEmailSent] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
     const rippleId = useRef(0);
-    const [stats, setStats] = useState<{ totalUsers: number, totalTrips: number, recentUsers: any[] }>({ totalUsers: 0, totalTrips: 0, recentUsers: [] });
+    const [stats, setStats] = useState<{ totalUsers: number, totalTrips: number, recentUsers: { name: string; initials: string }[] }>({ totalUsers: 0, totalTrips: 0, recentUsers: [] });
 
     useEffect(() => {
-        fetch('http://localhost:3001/api/stats')
-            .then(res => res.json())
+        fetchStats()
             .then(data => setStats(data))
             .catch(err => console.error('Failed to fetch stats:', err));
     }, []);
@@ -192,8 +190,8 @@ const LoginUI = () => {
     return (
         <div
             ref={containerRef}
-            className="flex flex-col md:flex-row w-full bg-white md:rounded-2xl overflow-hidden relative"
-            style={{ minHeight: '600px', boxShadow: '0 30px 80px rgba(0,0,0,0.25), 0 0 0 1px rgba(0,0,0,0.05)' }}
+            className="flex flex-col md:flex-row w-full bg-white md:rounded-2xl overflow-hidden relative shadow-[0_30px_80px_rgba(0,0,0,0.25),0_0_0_1px_rgba(0,0,0,0.05)]"
+            style={{ minHeight: typeof window !== 'undefined' && window.innerWidth < 768 ? 'auto' : '600px' }}
         >
             {/* ===== LEFT: FORM ===== */}
             <div className="md:w-[44%] shrink-0 flex flex-col relative z-10 bg-white">
@@ -204,7 +202,7 @@ const LoginUI = () => {
                             <div className="w-9 h-9 bg-gradient-to-br from-[#0d9488] to-[#2dd4bf] rounded-xl flex items-center justify-center shadow-md shadow-[#0d9488]/20">
                                 <Globe className="w-[18px] h-[18px] text-white" />
                             </div>
-                            <span className="text-sm font-extrabold text-[#0f172a] tracking-wide uppercase">VANTURA</span>
+                            <span className="text-sm font-extrabold text-[#0f172a] tracking-wide uppercase">AURYX</span>
                         </div>
                     </div>
                 </div>
@@ -249,7 +247,6 @@ const LoginUI = () => {
                                 <ArrowLeft className="w-3.5 h-3.5" />
                                 Back to Sign In
                             </button>
-
                             {!resetEmailSent ? (
                                 /* ── Email input form ── */
                                 <>
@@ -323,7 +320,7 @@ const LoginUI = () => {
                                         <p className="text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-2">Next Steps:</p>
                                         <ol className="space-y-2">
                                             {[
-                                                'Open the email from Vantura',
+                                                'Open the email from AURYX',
                                                 'Click the password reset link',
                                                 'Create your new password',
                                                 'Sign in with your new password',
@@ -505,22 +502,10 @@ const LoginUI = () => {
                             {/* Social */}
                             <div className="flex gap-3">
                                 <button
-                                    onClick={() => handleSocialLogin(facebookProvider)}
-                                    className="flex-1 h-10 rounded-xl flex items-center justify-center bg-[#1877f2] hover:bg-[#166fe5] text-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md active:scale-95"
-                                >
-                                    <Facebook className="w-4 h-4 fill-current" />
-                                </button>
-                                <button
                                     onClick={() => handleSocialLogin(googleProvider)}
                                     className="flex-1 h-10 rounded-xl flex items-center justify-center bg-white border-2 border-gray-100 hover:border-gray-200 hover:bg-gray-50 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md active:scale-95"
                                 >
                                     <span className="text-base font-bold bg-gradient-to-br from-blue-500 via-red-500 to-yellow-400 bg-clip-text text-transparent">G</span>
-                                </button>
-                                <button
-                                    onClick={() => handleSocialLogin(twitterProvider)}
-                                    className="flex-1 h-10 rounded-xl flex items-center justify-center bg-[#1da1f2] hover:bg-[#1a94da] text-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md active:scale-95"
-                                >
-                                    <Twitter className="w-4 h-4 fill-current" />
                                 </button>
                             </div>
                         </>

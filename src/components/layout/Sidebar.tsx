@@ -16,7 +16,8 @@ import {
     ChevronLeft,
     ChevronRight,
     LogOut,
-    Sparkles
+    Sparkles,
+    X
 } from "lucide-react";
 
 const navItems = [
@@ -29,8 +30,14 @@ const navItems = [
     { icon: User, label: "Profile", path: "/dashboard/profile", badge: 0 },
 ];
 
-const Sidebar = () => {
-    const [collapsed, setCollapsed] = useState(false);
+interface SidebarProps {
+    isOpen?: boolean;
+    onToggle?: () => void;
+    isCollapsed: boolean;
+    onCollapse: (collapsed: boolean) => void;
+}
+
+const Sidebar = ({ isOpen, onToggle, isCollapsed, onCollapse }: SidebarProps) => {
     const [userName, setUserName] = useState("Explorer");
     const [userInitials, setUserInitials] = useState("EX");
     const [userPhoto, setUserPhoto] = useState<string | null>(null);
@@ -82,10 +89,23 @@ const Sidebar = () => {
 
     return (
         <motion.aside
-            animate={{ width: collapsed ? 80 : 280 }}
+            initial={false}
+            animate={{
+                width: isCollapsed ? 80 : 280,
+                x: (typeof window !== 'undefined' && window.innerWidth < 768) ? (isOpen ? 0 : -300) : 0
+            }}
             transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-            className="fixed left-0 top-0 h-screen glass border-r border-white/5 z-50 flex flex-col"
+            className="fixed left-0 top-0 h-screen glass border-r border-white/5 z-[60] flex flex-col"
         >
+            {/* Mobile Close Button */}
+            <div className="md:hidden absolute top-5 right-5 z-[70]">
+                <button
+                    onClick={onToggle}
+                    className="w-10 h-10 rounded-xl glass border border-white/10 flex items-center justify-center text-white/40 hover:text-white transition-all shadow-xl"
+                >
+                    <X className="w-5 h-5" />
+                </button>
+            </div>
             {/* Logo Section */}
             <div className="flex items-center gap-3 px-6 h-20 border-b border-white/5">
                 <motion.div
@@ -96,7 +116,7 @@ const Sidebar = () => {
                     <Globe className="w-6 h-6 text-black" />
                 </motion.div>
                 <AnimatePresence>
-                    {!collapsed && (
+                    {!isCollapsed && (
                         <motion.div
                             initial={{ opacity: 0, x: -10 }}
                             animate={{ opacity: 1, x: 0 }}
@@ -104,7 +124,7 @@ const Sidebar = () => {
                             className="flex flex-col"
                         >
                             <span className="font-display font-black text-xl text-white tracking-tight leading-none">
-                                Globe<span className="text-gradient-gold">Trotter</span>
+                                AUR<span className="text-gradient-gold">YX</span>
                             </span>
                             <span className="text-[10px] text-white/40 uppercase font-black tracking-[0.2em] mt-1">Premium AI Travel</span>
                         </motion.div>
@@ -113,7 +133,7 @@ const Sidebar = () => {
             </div>
 
             {/* Navigation */}
-            <nav className="flex-1 py-6 px-3 space-y-1.5 overflow-hidden">
+            <nav className="flex-1 py-6 px-3 space-y-1.5 overflow-y-auto custom-scrollbar">
                 {navItems.map((item) => {
                     return (
                         <NavLink
@@ -145,7 +165,7 @@ const Sidebar = () => {
                                         )}
                                     </div>
                                     <AnimatePresence>
-                                        {!collapsed && (
+                                        {!isCollapsed && (
                                             <motion.span
                                                 initial={{ opacity: 0, x: -5 }}
                                                 animate={{ opacity: 1, x: 0 }}
@@ -156,7 +176,7 @@ const Sidebar = () => {
                                             </motion.span>
                                         )}
                                     </AnimatePresence>
-                                    {item.badge > 0 && !collapsed && (
+                                    {item.badge > 0 && !isCollapsed && (
                                         <span className="px-2 py-0.5 rounded-lg bg-primary text-black text-[10px] font-black">
                                             {item.badge}
                                         </span>
@@ -173,7 +193,7 @@ const Sidebar = () => {
                 {/* Profile Link (Non-button) */}
                 <Link
                     to="/dashboard/profile"
-                    className={`flex items-center gap-3 p-3 rounded-2xl bg-white/5 border border-white/5 transition-all hover:bg-white/10 ${collapsed ? "justify-center" : ""}`}
+                    className={`flex items-center gap-3 p-3 rounded-2xl bg-white/5 border border-white/5 transition-all hover:bg-white/10 ${isCollapsed ? "justify-center" : ""}`}
                 >
                     <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center flex-shrink-0 overflow-hidden border border-white/10 shadow-inner">
                         {userPhoto ? (
@@ -182,7 +202,7 @@ const Sidebar = () => {
                             <span className="text-xs font-black text-primary">{userInitials}</span>
                         )}
                     </div>
-                    {!collapsed && (
+                    {!isCollapsed && (
                         <div className="flex-1 min-w-0">
                             <p className="text-sm font-bold text-white truncate leading-tight">{userName}</p>
                             <div className="flex items-center gap-1.5 mt-0.5">
@@ -196,19 +216,19 @@ const Sidebar = () => {
                 <div className="flex gap-2">
                     <button
                         onClick={handleSignOut}
-                        className={`flex items-center gap-3 p-3.5 rounded-2xl text-white/40 hover:bg-rose-500/10 hover:text-rose-500 transition-all group ${collapsed ? "flex-1 justify-center" : "flex-1"}`}
+                        className={`flex items-center gap-3 p-3.5 rounded-2xl text-white/40 hover:bg-rose-500/10 hover:text-rose-500 transition-all group ${isCollapsed ? "flex-1 justify-center" : "flex-1"}`}
                         title="Sign Out"
                     >
                         <LogOut className="w-5 h-5 flex-shrink-0 group-hover:-translate-x-1 transition-transform" />
-                        {!collapsed && <span className="text-sm font-bold">Log Out</span>}
+                        {!isCollapsed && <span className="text-sm font-bold">Log Out</span>}
                     </button>
 
                     <button
-                        onClick={() => setCollapsed(!collapsed)}
-                        className={`flex items-center justify-center p-3.5 rounded-2xl text-white/40 hover:bg-white/5 hover:text-white transition-all ${collapsed ? "w-full" : "w-12"}`}
-                        title={collapsed ? "Expand" : "Collapse"}
+                        onClick={() => onCollapse(!isCollapsed)}
+                        className={`flex items-center justify-center p-3.5 rounded-2xl text-white/40 hover:bg-white/5 hover:text-white transition-all ${isCollapsed ? "w-full" : "w-12"}`}
+                        title={isCollapsed ? "Expand" : "Collapse"}
                     >
-                        {collapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
+                        {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
                     </button>
                 </div>
             </div>

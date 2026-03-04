@@ -127,7 +127,7 @@ const Profile = () => {
   }
 
   return (
-    <div className="space-y-12 pb-20">
+    <div className="max-w-7xl mx-auto space-y-12 pb-20 px-4 md:px-6">
 
       {/* ── Cinematic Cover & Profile Identity ── */}
       <section className="relative h-[240px] md:h-[320px] rounded-[2.5rem] overflow-hidden border border-white/5">

@@ -1,6 +1,6 @@
 import { auth } from "./firebase";
 
-const API_BASE = (import.meta.env.VITE_API_BASE || "http://localhost:3001") + "/api";
+const API_BASE = (import.meta.env.VITE_API_BASE || "") + "/api";
 
 // Cache the health check result
 let _apiHealthy: boolean | null = null;
@@ -38,6 +38,15 @@ async function apiFetch(path: string, options: RequestInit = {}): Promise<Respon
    TRIPS API
 ═══════════════════════════════════════ */
 
+export interface TripSection {
+    id: number;
+    title: string;
+    description: string;
+    budget: string;
+    dateFrom?: string;
+    dateTo?: string;
+}
+
 export interface ApiTrip {
     id: string;
     tripName: string;
@@ -48,7 +57,7 @@ export interface ApiTrip {
     travelers: number;
     style: string | null;
     totalBudget: number;
-    sections: any;
+    sections: TripSection[];
     createdAt: string;
 }
 
@@ -70,6 +79,31 @@ export async function createTrip(trip: Omit<ApiTrip, "id" | "createdAt">): Promi
 export async function deleteTrip(id: string): Promise<void> {
     const res = await apiFetch(`/trips/${id}`, { method: "DELETE" });
     if (!res.ok) throw new Error("Failed to delete trip");
+}
+
+export async function updateTrip(id: string, data: Partial<Omit<ApiTrip, "id" | "createdAt">>): Promise<ApiTrip> {
+    const res = await apiFetch(`/trips/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error("Failed to update trip");
+    return res.json();
+}
+
+/* ═══════════════════════════════════════
+   STATS API
+═══════════════════════════════════════ */
+
+export interface ApiStats {
+    totalUsers: number;
+    totalTrips: number;
+    recentUsers: { name: string; initials: string }[];
+}
+
+export async function fetchStats(): Promise<ApiStats> {
+    const res = await fetch(`${API_BASE}/stats`);
+    if (!res.ok) throw new Error("Failed to fetch stats");
+    return res.json();
 }
 
 /* ═══════════════════════════════════════

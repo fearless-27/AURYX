@@ -14,8 +14,15 @@ router.get("/", async (req: AuthRequest, res: Response) => {
             orderBy: { createdAt: "desc" },
         });
         // Return just the destination names as an array
-        res.json(favorites.map((f: any) => f.destinationName));
-    } catch (err) {
+        res.json(favorites.map((f) => f.destinationName));
+    } catch (err: unknown) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        const code = (error as { code?: string })?.code ?? "";
+        if (code === "P1001" || code === "P1002" || error.message.includes("Can't reach database")) {
+            console.warn("GET /api/favorites: Database unreachable — returning empty fallback");
+            res.json([]);
+            return;
+        }
         console.error("GET /api/favorites error:", err);
         res.status(500).json({ error: "Failed to fetch favorites" });
     }
@@ -53,7 +60,14 @@ router.post("/toggle", async (req: AuthRequest, res: Response) => {
             });
             res.json({ action: "added", destinationName });
         }
-    } catch (err) {
+    } catch (err: unknown) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        const code = (error as { code?: string })?.code ?? "";
+        if (code === "P1001" || code === "P1002" || error.message.includes("Can't reach database")) {
+            console.warn("POST /api/favorites/toggle: Database unreachable");
+            res.json({ action: "noop", destinationName: req.body?.destinationName });
+            return;
+        }
         console.error("POST /api/favorites/toggle error:", err);
         res.status(500).json({ error: "Failed to toggle favorite" });
     }

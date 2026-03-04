@@ -1,10 +1,32 @@
-import { Outlet } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "@/components/layout/Sidebar";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+import { Menu } from "lucide-react";
+
+// Pre-compute random floater positions at module level
+const floaters = Array.from({ length: 8 }, () => ({
+    x1: Math.random() * 1920,
+    x2: Math.random() * 1920,
+    y1: Math.random() * 1080,
+    y2: Math.random() * 1080,
+    duration: 10 + Math.random() * 20,
+}));
 
 const DashboardLayout = () => {
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [isCollapsed, setIsCollapsed] = useState(false);
+    const location = useLocation();
+
+    // Close menu when route changes on mobile
+    useEffect(() => {
+        if (isMobileMenuOpen) {
+            setIsMobileMenuOpen(false);
+        }
+    }, [location.pathname, isMobileMenuOpen]);
+
     return (
-        <div className="min-h-screen bg-black relative overflow-x-hidden text-foreground">
+        <div className="min-h-screen bg-black relative text-foreground flex">
             {/* Cinematic Background Elements */}
             <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
                 <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-primary/10 rounded-full blur-[120px] animate-pulse" />
@@ -14,18 +36,18 @@ const DashboardLayout = () => {
                 <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 brightness-100 contrast-150 pointer-events-none"></div>
 
                 {/* Floaters */}
-                {[...Array(8)].map((_, i) => (
+                {floaters.map((f, i) => (
                     <motion.div
                         key={i}
                         className="absolute w-[1px] h-[1px] bg-white opacity-20"
                         animate={{
-                            x: [Math.random() * window.innerWidth, Math.random() * window.innerWidth],
-                            y: [Math.random() * window.innerHeight, Math.random() * window.innerHeight],
+                            x: [f.x1, f.x2],
+                            y: [f.y1, f.y2],
                             opacity: [0.1, 0.5, 0.1],
                             scale: [1, 2, 1],
                         }}
                         transition={{
-                            duration: 10 + Math.random() * 20,
+                            duration: f.duration,
                             repeat: Infinity,
                             ease: "linear"
                         }}
@@ -33,10 +55,46 @@ const DashboardLayout = () => {
                 ))}
             </div>
 
-            <Sidebar />
-            <main className="ml-[260px] min-h-screen transition-all duration-300 relative z-10 px-4 md:px-8 py-6">
+            <Sidebar
+                isOpen={isMobileMenuOpen}
+                onToggle={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                isCollapsed={isCollapsed}
+                onCollapse={setIsCollapsed}
+            />
+
+            {/* Mobile Header */}
+            <div className="md:hidden fixed top-0 left-0 right-0 h-16 glass z-40 border-b border-white/5 flex items-center justify-between px-6">
+                <span className="font-display font-black text-white tracking-widest text-sm italic uppercase">AURYX</span>
+                <button
+                    onClick={() => setIsMobileMenuOpen(true)}
+                    className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center border border-white/10"
+                >
+                    <Menu className="w-5 h-5 text-white" />
+                </button>
+            </div>
+
+            <motion.main
+                animate={{
+                    paddingLeft: isCollapsed ? "80px" : "280px"
+                }}
+                transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
+                className="flex-1 min-h-screen transition-all duration-300 relative z-10 px-4 md:px-8 py-6 pt-24 md:pt-6"
+            >
                 <Outlet />
-            </main>
+            </motion.main>
+
+            {/* Mobile Overlay */}
+            <AnimatePresence>
+                {isMobileMenuOpen && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 md:hidden"
+                    />
+                )}
+            </AnimatePresence>
         </div>
     );
 };

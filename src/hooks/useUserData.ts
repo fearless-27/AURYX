@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase";
-import { fetchTrips, createTrip, fetchFavorites, toggleFavorite, checkApiHealth, type ApiTrip } from "@/lib/api";
+import { fetchTrips, createTrip, updateTrip, deleteTrip, fetchFavorites, toggleFavorite, checkApiHealth, type ApiTrip } from "@/lib/api";
 
 /* ─── Helper: read from localStorage (safe) ─── */
 function readFromStorage<T>(uid: string, key: string): T | null {
@@ -33,7 +33,7 @@ function writeToStorage<T>(uid: string, key: string, value: T): void {
 export function useUserData<T>(
     key: string,
     defaultValue: T
-): [T, (val: T | ((prev: T) => T)) => void, string | null] {
+): [T, (val: T | ((prev: T) => T)) => void, string | null, boolean] {
 
     // ── 1. Instant UID check ──
     const [userId, setUserId] = useState<string | null>(
@@ -51,6 +51,8 @@ export function useUserData<T>(
         }
         return defaultValue;
     });
+
+    const [isLoading, setIsLoading] = useState(true);
 
     // ── 3. Track if API is available ──
     const apiAvailable = useRef<boolean | null>(null);
@@ -74,6 +76,7 @@ export function useUserData<T>(
 
         // Try API first, fall back to localStorage
         const loadData = async () => {
+            setIsLoading(true);
             // Check API health once
             if (apiAvailable.current === null) {
                 apiAvailable.current = await checkApiHealth();
@@ -97,6 +100,7 @@ export function useUserData<T>(
                     }));
                     setValueInternal(mapped as unknown as T);
                     writeToStorage(userId, key, mapped); // sync to localStorage
+                    setIsLoading(false);
                     return;
                 } catch {
                     // API failed, fall through to localStorage
@@ -108,6 +112,7 @@ export function useUserData<T>(
                     const favs = await fetchFavorites();
                     setValueInternal(favs as unknown as T);
                     writeToStorage(userId, key, favs);
+                    setIsLoading(false);
                     return;
                 } catch {
                     // fall through
@@ -121,10 +126,10 @@ export function useUserData<T>(
             } else {
                 setValueInternal(defaultRef.current);
             }
+            setIsLoading(false);
         };
 
         loadData();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [userId, key]);
 
     // ── 6. Persist-on-change setter ──
@@ -143,23 +148,19 @@ export function useUserData<T>(
         [userId, key]
     );
 
-    return [value, setValue, userId];
+    return [value, setValue, userId, isLoading];
 }
 
-/**
- * useTrips — Dedicated hook for trips that persists to PostgreSQL.
- * Wraps useUserData with trip-specific API calls.
- */
 export function useTrips() {
-    const [trips, setTrips, userId] = useUserData<any[]>("saved_trips", []);
+    const [trips, setTrips, userId, isLoading] = useUserData<ApiTrip[]>("saved_trips", []);
 
-    const addTrip = useCallback(async (tripData: any) => {
+    const addTrip = useCallback(async (tripData: Omit<ApiTrip, 'id' | 'createdAt'>) => {
         // Try API first
         try {
             const healthy = await checkApiHealth();
             if (healthy) {
                 const created = await createTrip(tripData);
-                setTrips((prev: any[]) => [...prev, {
+                setTrips((prev: ApiTrip[]) => [...prev, {
                     id: created.id,
                     tripName: created.tripName,
                     destination: created.destination,
@@ -177,11 +178,48 @@ export function useTrips() {
         } catch {
             // fall through to localStorage-only
         }
-        // Fallback: just add to local state (already persisted via useUserData)
-        setTrips((prev: any[]) => [...prev, { ...tripData, id: Date.now().toString(), createdAt: new Date().toISOString() }]);
+        // Fallback: just add to local state
+        setTrips((prev: ApiTrip[]) => [...prev, { ...tripData, id: Date.now().toString(), createdAt: new Date().toISOString() }]);
     }, [setTrips]);
 
-    return { trips, setTrips, addTrip, userId };
+    const removeTrip = useCallback(async (id: string) => {
+        // Optimistic local update
+        setTrips((prev: ApiTrip[]) => prev.filter(t => t.id !== id));
+
+        // Try API
+        try {
+            const healthy = await checkApiHealth();
+            if (healthy) {
+                await deleteTrip(id);
+            }
+        } catch {
+            // Already updated locally, API sync failed
+        }
+    }, [setTrips]);
+
+    const editTrip = useCallback(async (id: string, data: Partial<Omit<ApiTrip, 'id' | 'createdAt'>>) => {
+        // Try API first
+        try {
+            const healthy = await checkApiHealth();
+            if (healthy) {
+                const updated = await updateTrip(id, data);
+                setTrips((prev: ApiTrip[]) => prev.map(t => t.id === id ? {
+                    ...t,
+                    ...updated,
+                    description: updated.description || "",
+                    style: updated.style || "",
+                    sections: updated.sections || [],
+                } : t));
+                return;
+            }
+        } catch {
+            // fall through to local update
+        }
+        // Local update
+        setTrips((prev: ApiTrip[]) => prev.map(t => t.id === id ? { ...t, ...data } : t));
+    }, [setTrips]);
+
+    return { trips, setTrips, addTrip, removeTrip, editTrip, userId, isLoading };
 }
 
 /**
