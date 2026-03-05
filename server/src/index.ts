@@ -10,6 +10,7 @@ import favoriteRouter from "./routes/favorites.js";
 import statsRouter from "./routes/stats.js";
 import path from "path";
 import { fileURLToPath } from "url";
+import fs from "fs";
 
 // Sentry Initialization (only in production with a valid DSN)
 const SENTRY_DSN = process.env.SENTRY_DSN;
@@ -116,15 +117,25 @@ if (SENTRY_DSN && IS_PROD) {
     Sentry.setupExpressErrorHandler(app);
 }
 
-/* ── Serve Frontend (Production only) ── */
-if (IS_PROD) {
+/* ── Serve Frontend ── */
+// Check if we should serve static files (always in prod, or if dist exists)
+const DIST_EXISTS = fs.existsSync(FRONTEND_PATH);
+
+if (IS_PROD || DIST_EXISTS) {
     app.use(express.static(FRONTEND_PATH));
 
     // Catch-all route to serve React's index.html for client-side routing
-    app.get("*", (req: Request, res: Response) => {
+    app.get("*", (req: Request, res: Response, next) => {
         // Only serve index.html if it's not an API request
         if (!req.path.startsWith("/api/")) {
-            res.sendFile(path.join(FRONTEND_PATH, "index.html"));
+            const indexPath = path.join(FRONTEND_PATH, "index.html");
+            if (fs.existsSync(indexPath)) {
+                res.sendFile(indexPath);
+            } else {
+                next(); // Home but no index.html? Fallback.
+            }
+        } else {
+            next();
         }
     });
 }
