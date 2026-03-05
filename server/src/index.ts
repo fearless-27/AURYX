@@ -34,7 +34,6 @@ const PORT = parseInt(process.env.PORT || "3001", 10);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const FRONTEND_PATH = path.join(__dirname, "../../dist");
 
 // Firebase Admin
 if (!admin.apps.length) {
@@ -118,21 +117,38 @@ if (SENTRY_DSN && IS_PROD) {
 }
 
 /* ── Serve Frontend ── */
-// Check if we should serve static files (always in prod, or if dist exists)
-const DIST_EXISTS = fs.existsSync(FRONTEND_PATH);
+const POSSIBLE_PATHS = [
+    path.join(__dirname, "../../dist"), // Standard relative from server/dist
+    path.join(process.cwd(), "dist"),    // Standard from root
+];
 
-if (IS_PROD || DIST_EXISTS) {
-    app.use(express.static(FRONTEND_PATH));
+// Find the first path that actually contains index.html
+let resolvedPath = POSSIBLE_PATHS[0];
+for (const p of POSSIBLE_PATHS) {
+    if (fs.existsSync(path.join(p, "index.html"))) {
+        resolvedPath = p;
+        break;
+    }
+}
 
-    // Catch-all route to serve React's index.html for client-side routing
+const FRONTEND_PATH_FINAL = resolvedPath;
+const INDEX_EXISTS = fs.existsSync(path.join(FRONTEND_PATH_FINAL, "index.html"));
+
+console.log(`[Frontend] Server CWD: ${process.cwd()}`);
+console.log(`[Frontend] Serving from: ${FRONTEND_PATH_FINAL}`);
+console.log(`[Frontend] Found index.html: ${INDEX_EXISTS}`);
+
+if (IS_PROD || INDEX_EXISTS) {
+    app.use(express.static(FRONTEND_PATH_FINAL));
+
+    // Catch-all route for React client-side routing
     app.get("*", (req: Request, res: Response, next) => {
-        // Only serve index.html if it's not an API request
         if (!req.path.startsWith("/api/")) {
-            const indexPath = path.join(FRONTEND_PATH, "index.html");
+            const indexPath = path.join(FRONTEND_PATH_FINAL, "index.html");
             if (fs.existsSync(indexPath)) {
                 res.sendFile(indexPath);
             } else {
-                next(); // Home but no index.html? Fallback.
+                next();
             }
         } else {
             next();
