@@ -153,19 +153,16 @@ if (foundIndex) {
         res.sendFile(path.join(finalFrontendPath, "index.html"));
     });
 
-    // Catch-all for React Router (Express 5 named parameter syntax)
-    app.get("/:path*", (req: Request, res: Response, next) => {
-        if (!req.path.startsWith("/api/")) {
+    // Catch-all for React Router - Using middleware to avoid Express 5 path-to-regexp issues
+    app.use((req: Request, res: Response, next) => {
+        // Only handle GET requests that aren't for the API
+        if (req.method === "GET" && !req.path.startsWith("/api/")) {
             const indexPath = path.join(finalFrontendPath, "index.html");
             if (fs.existsSync(indexPath)) {
-                res.sendFile(indexPath);
-            } else {
-                console.warn(`[Frontend] Catch-all: index.html missing at ${indexPath}`);
-                next();
+                return res.sendFile(indexPath);
             }
-        } else {
-            next();
         }
+        next();
     });
 } else {
     console.error(`[Frontend] CRITICAL: Could not find frontend 'dist' folder in any expected location!`);
