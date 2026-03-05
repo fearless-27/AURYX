@@ -12,4 +12,17 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    chunkSizeWarningLimit: 2000,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-ui': ['framer-motion', 'lucide-react'],
+          'vendor-map': ['leaflet', 'react-leaflet'],
+          'vendor-visuals': ['gsap', 'three', '@react-three/fiber', '@react-three/drei'],
+        }
+      }
+    }
+  }
 });
