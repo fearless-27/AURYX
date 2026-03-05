@@ -117,43 +117,59 @@ if (SENTRY_DSN && IS_PROD) {
 }
 
 /* ── Serve Frontend ── */
-const POSSIBLE_PATHS = [
-    path.join(__dirname, "../../dist"), // Standard relative from server/dist
-    path.join(process.cwd(), "dist"),    // Standard from root
+// 1. Determine where we are and where to look
+const rootPath = process.cwd();
+const serverDistPath = __dirname;
+const frontendPaths = [
+    path.resolve(rootPath, "dist"),
+    path.resolve(serverDistPath, "../../dist"),
+    path.resolve(rootPath, "server/dist")
 ];
 
-// Find the first path that actually contains index.html
-let resolvedPath = POSSIBLE_PATHS[0];
-for (const p of POSSIBLE_PATHS) {
-    if (fs.existsSync(path.join(p, "index.html"))) {
-        resolvedPath = p;
+let finalFrontendPath = "";
+let foundIndex = false;
+
+console.log(`[Diagnostic] NODE_ENV: ${process.env.NODE_ENV}`);
+console.log(`[Diagnostic] CWD: ${rootPath}`);
+console.log(`[Diagnostic] __dirname: ${serverDistPath}`);
+
+for (const p of frontendPaths) {
+    const indexPath = path.join(p, "index.html");
+    const exists = fs.existsSync(indexPath);
+    console.log(`[Diagnostic] Checking path: ${p} -> found index.html: ${exists}`);
+    if (exists) {
+        finalFrontendPath = p;
+        foundIndex = true;
         break;
     }
 }
 
-const FRONTEND_PATH_FINAL = resolvedPath;
-const INDEX_EXISTS = fs.existsSync(path.join(FRONTEND_PATH_FINAL, "index.html"));
+if (foundIndex) {
+    console.log(`[Frontend] Successfully resolved to: ${finalFrontendPath}`);
+    app.use(express.static(finalFrontendPath));
 
-console.log(`[Frontend] Server CWD: ${process.cwd()}`);
-console.log(`[Frontend] Serving from: ${FRONTEND_PATH_FINAL}`);
-console.log(`[Frontend] Found index.html: ${INDEX_EXISTS}`);
+    // Explicit root handler to be safe
+    app.get("/", (_req: Request, res: Response) => {
+        res.sendFile(path.join(finalFrontendPath, "index.html"));
+    });
 
-if (IS_PROD || INDEX_EXISTS) {
-    app.use(express.static(FRONTEND_PATH_FINAL));
-
-    // Catch-all route for React client-side routing
+    // Catch-all for React Router
     app.get("*", (req: Request, res: Response, next) => {
         if (!req.path.startsWith("/api/")) {
-            const indexPath = path.join(FRONTEND_PATH_FINAL, "index.html");
+            const indexPath = path.join(finalFrontendPath, "index.html");
             if (fs.existsSync(indexPath)) {
                 res.sendFile(indexPath);
             } else {
+                console.warn(`[Frontend] Catch-all: index.html missing at ${indexPath}`);
                 next();
             }
         } else {
             next();
         }
     });
+} else {
+    console.error(`[Frontend] CRITICAL: Could not find frontend 'dist' folder in any expected location!`);
+    console.error(`[Frontend] Root directory contents:`, fs.readdirSync(rootPath));
 }
 
 app.listen(PORT, () => {
