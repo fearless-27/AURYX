@@ -715,7 +715,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
                           key={idx}
                           src={src}
                           alt={`Travel destination ${idx + 1}`}
-                          className={`absolute inset-0 w-full h-full object-cover rounded-[2.5rem] contrast-[1.1] transition-all duration-[1200ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] ${transformClass}`}
+                          className={`absolute inset-0 w-full h-full object-cover rounded-[2.5rem] contrast-[1.1] transition-all [transition-duration:1200ms] [transition-timing-function:cubic-bezier(0.25,0.46,0.45,0.94)] ${transformClass}`}
                           style={isActive ? { animation: 'kenBurns 3s ease-in-out forwards' } : undefined}
                         />
                       );
@@ -1071,7 +1071,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
                   <img
                     src={dest.image}
                     alt={dest.name}
-                    className="w-full h-full object-cover grayscale-[0.4] group-hover:grayscale-0 group-hover:scale-110 transition-all duration-[1.5s] ease-out"
+                    className="w-full h-full object-cover grayscale-[0.4] group-hover:grayscale-0 group-hover:scale-110 transition-all [transition-duration:1.5s] ease-out"
                   />
 
                   {/* Badges */}

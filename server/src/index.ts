@@ -153,8 +153,8 @@ if (foundIndex) {
         res.sendFile(path.join(finalFrontendPath, "index.html"));
     });
 
-    // Catch-all for React Router
-    app.get("*", (req: Request, res: Response, next) => {
+    // Catch-all for React Router (Express 5 syntax)
+    app.get("(.*)", (req: Request, res: Response, next) => {
         if (!req.path.startsWith("/api/")) {
             const indexPath = path.join(finalFrontendPath, "index.html");
             if (fs.existsSync(indexPath)) {
