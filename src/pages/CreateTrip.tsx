@@ -223,7 +223,16 @@ const CreateTrip = () => {
         {/* Dynamic background based on selected destination */}
         <div className="absolute inset-0">
           {destinationImage ? (
-            <img src={destinationImage} alt="" className="w-full h-full object-cover transition-all duration-1000" />
+            <img loading="lazy" 
+              src={destinationImage} 
+              alt="" 
+              className="w-full h-full object-cover transition-all duration-1000" 
+              onError={(e) => {
+                const target = e.target as HTMLImageElement;
+                target.src = "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?q=80&w=2070&auto=format&fit=crop";
+                target.onerror = null;
+              }}
+            />
           ) : (
             <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-black to-black" />
           )}
@@ -262,7 +271,7 @@ const CreateTrip = () => {
               >
                 {step > i ? <Check className="w-4.5 h-4.5" /> : <span>0{i + 1}</span>}
               </motion.button>
-              <span className={`text-[9px] absolute -bottom-5 uppercase tracking-widest font-black transition-colors whitespace-nowrap ${step === i ? "text-white" : "text-white/15"}`}>
+              <span className={`hidden sm:block text-[9px] absolute -bottom-5 uppercase tracking-widest font-black transition-colors whitespace-nowrap ${step === i ? "text-white" : "text-white/15"}`}>
                 {s}
               </span>
             </div>
@@ -315,7 +324,16 @@ const CreateTrip = () => {
                     >
                       <div className="relative h-48 rounded-2xl overflow-hidden border border-white/10 group bg-white/[0.02]">
                         {destinationImage ? (
-                          <img src={destinationImage} alt={destination} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                          <img loading="lazy" 
+                            src={destinationImage} 
+                            alt={destination} 
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.src = "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?q=80&w=2070&auto=format&fit=crop";
+                              target.onerror = null;
+                            }}
+                          />
                         ) : (
                           <div className="w-full h-full bg-white/[0.03] animate-pulse" />
                         )}
@@ -336,7 +354,8 @@ const CreateTrip = () => {
                           <button
                             type="button"
                             onClick={() => { setDestination(""); setDestinationImage(null); setSelectedDest(null); }}
-                            className="bg-black/50 backdrop-blur-xl border border-white/10 p-2.5 rounded-xl text-white/40 hover:text-white transition-all"
+                            className="bg-black/50 backdrop-blur-xl border border-white/10 p-2.5 rounded-xl text-white/40 hover:text-white transition-all touch-target"
+                            aria-label="Clear destination"
                           >
                             <X className="w-4 h-4" />
                           </button>
@@ -362,7 +381,16 @@ const CreateTrip = () => {
                           : "border-white/[0.06] hover:border-white/15"
                           }`}
                       >
-                        <img src={dest.image} alt={dest.name} className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                        <img loading="lazy" 
+                          src={dest.image} 
+                          alt={dest.name} 
+                          className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
+                          onError={(e) => {
+                            const target = e.target as HTMLImageElement;
+                            target.src = "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?q=80&w=2070&auto=format&fit=crop";
+                            target.onerror = null;
+                          }}
+                        />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
                         {selectedDest?.name === dest.name && (
                           <div className="absolute top-2.5 right-2.5 w-6 h-6 bg-primary rounded-lg flex items-center justify-center">
@@ -406,12 +434,12 @@ const CreateTrip = () => {
                 {/* Selected destination preview */}
                 {selectedDest && (
                   <div className="flex items-center gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
-                    <img src={selectedDest.image} alt="" className="w-14 h-14 rounded-lg object-cover" />
+                    <img loading="lazy" src={selectedDest.image} alt="" className="w-14 h-14 rounded-lg object-cover" />
                     <div>
                       <p className="text-white font-bold text-sm">{selectedDest.name}, {selectedDest.country}</p>
                       <p className="text-white/30 text-[10px] uppercase tracking-widest font-bold">Selected Destination</p>
                     </div>
-                    <button type="button" onClick={() => { setStep(0); setSelectedDest(null); setDestination(""); }} className="ml-auto text-white/20 hover:text-white transition-colors">
+                    <button type="button" onClick={() => { setStep(0); setSelectedDest(null); setDestination(""); }} className="ml-auto text-white/20 hover:text-white transition-colors touch-target" aria-label="Change destination">
                       <X className="w-4 h-4" />
                     </button>
                   </div>
@@ -425,12 +453,12 @@ const CreateTrip = () => {
                   <div className="space-y-2">
                     <label className={labelClasses}>Travelers</label>
                     <div className="flex items-center gap-3">
-                      <button type="button" onClick={() => setTravelers(Math.max(1, travelers - 1))} className="w-11 h-11 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-center text-white/40 hover:text-white hover:bg-white/[0.06] transition-all">−</button>
+                      <button type="button" onClick={() => setTravelers(Math.max(1, travelers - 1))} className="w-11 h-11 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-center text-white/40 hover:text-white hover:bg-white/[0.06] transition-all touch-target" aria-label="Decrease travelers">−</button>
                       <div className="flex-1 flex items-center justify-center gap-2 h-11 rounded-xl bg-white/[0.03] border border-white/[0.08]">
                         <Users className="w-4 h-4 text-primary" />
                         <span className="text-white font-bold text-sm">{travelers}</span>
                       </div>
-                      <button type="button" onClick={() => setTravelers(travelers + 1)} className="w-11 h-11 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-center text-white/40 hover:text-white hover:bg-white/[0.06] transition-all">+</button>
+                      <button type="button" onClick={() => setTravelers(travelers + 1)} className="w-11 h-11 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-center text-white/40 hover:text-white hover:bg-white/[0.06] transition-all touch-target" aria-label="Increase travelers">+</button>
                     </div>
                   </div>
                   <div className="space-y-2">
@@ -535,7 +563,7 @@ const CreateTrip = () => {
                         <span className="text-[10px] font-black text-primary bg-primary/10 px-3 py-1 rounded-full border border-primary/20 uppercase tracking-widest">Day {i + 1}</span>
                       </div>
                       {sections.length > 1 && (
-                        <button type="button" onClick={() => removeSection(section.id)} className="w-9 h-9 rounded-lg bg-white/[0.03] flex items-center justify-center text-white/15 hover:text-rose-400 hover:bg-rose-500/10 transition-all">
+                        <button type="button" onClick={() => removeSection(section.id)} className="w-9 h-9 rounded-lg bg-white/[0.03] flex items-center justify-center text-white/15 hover:text-rose-400 hover:bg-rose-500/10 transition-all touch-target" aria-label="Remove day">
                           <X className="w-4 h-4" />
                         </button>
                       )}
@@ -582,8 +610,8 @@ const CreateTrip = () => {
               <div className="rounded-[2rem] border border-white/[0.06] bg-[#050505] overflow-hidden">
                 {/* Cover image */}
                 {selectedDest && (
-                  <div className="relative h-[200px]">
-                    <img src={selectedDest.image} alt="" className="w-full h-full object-cover" />
+                  <div className="relative h-[160px] md:h-[200px]">
+                    <img loading="lazy" src={selectedDest.image} alt="" className="w-full h-full object-cover" />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-black/30 to-transparent" />
                     <div className="absolute bottom-6 left-8 right-8">
                       <p className="text-white/40 text-[10px] uppercase tracking-widest font-bold mb-1">{selectedDest.emoji} {selectedDest.country}</p>
@@ -669,13 +697,13 @@ const CreateTrip = () => {
         {/* ═══════════════════════════════════════════
             NAVIGATION BUTTONS
         ═══════════════════════════════════════════ */}
-        <div className="flex justify-between items-center pt-6 border-t border-white/[0.04]">
+        <div className="flex flex-col-reverse sm:flex-row gap-4 justify-between items-center pt-6 border-t border-white/[0.04]">
           <motion.button
             whileHover={{ x: -6 }}
             whileTap={{ scale: 0.95 }}
             type="button"
             onClick={() => setStep(Math.max(0, step - 1))}
-            className={`flex items-center gap-2.5 px-6 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${step === 0 ? "opacity-0 pointer-events-none" : "bg-white/[0.03] text-white/30 border border-white/[0.06] hover:text-white hover:bg-white/[0.06]"
+            className={`w-full sm:w-auto flex justify-center items-center gap-2.5 px-6 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${step === 0 ? "opacity-0 pointer-events-none" : "bg-white/[0.03] text-white/30 border border-white/[0.06] hover:text-white hover:bg-white/[0.06]"
               }`}
           >
             <ArrowLeft className="w-4 h-4" /> Back
@@ -688,7 +716,7 @@ const CreateTrip = () => {
               type="button"
               disabled={!canAdvance()}
               onClick={() => setStep(step + 1)}
-              className="group flex items-center gap-3 bg-primary text-black px-10 py-4 rounded-xl font-black text-xs uppercase tracking-widest disabled:opacity-20 disabled:cursor-not-allowed transition-all shadow-lg shadow-primary/10 hover:shadow-primary/30"
+              className="group w-full sm:w-auto flex justify-center items-center gap-3 bg-primary text-black px-10 py-4 rounded-xl font-black text-xs uppercase tracking-widest disabled:opacity-20 disabled:cursor-not-allowed transition-all shadow-lg shadow-primary/10 hover:shadow-primary/30"
             >
               Continue <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </motion.button>
@@ -697,7 +725,7 @@ const CreateTrip = () => {
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               type="submit"
-              className="flex items-center gap-3 bg-primary text-black px-14 py-5 rounded-xl font-black text-sm uppercase tracking-widest shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all"
+              className="w-full sm:w-auto flex justify-center items-center gap-3 bg-primary text-black px-14 py-5 rounded-xl font-black text-sm uppercase tracking-widest shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all"
             >
               <Sparkles className="w-5 h-5" /> {isEdit ? "Re-Calibrate Odyssey" : "Commit Odyssey"}
             </motion.button>

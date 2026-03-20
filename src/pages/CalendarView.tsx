@@ -152,7 +152,7 @@ const CalendarView = () => {
         <div className="absolute inset-0 flex">
           {tripEvents.map((ev) => (
             <div key={ev.label} className="relative flex-1 overflow-hidden">
-              <img
+              <img loading="lazy"
                 src={ev.image}
                 alt={ev.destination}
                 className="absolute inset-0 w-full h-full object-cover"
@@ -168,7 +168,7 @@ const CalendarView = () => {
 
         <div className="relative z-10 h-full flex flex-col justify-between px-8 md:px-12 py-8">
           {/* Top bar */}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-0 items-start">
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -216,14 +216,16 @@ const CalendarView = () => {
               <motion.button
                 whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }}
                 onClick={prev}
-                className="w-11 h-11 rounded-xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center text-white/40 hover:text-white hover:bg-white/[0.12] transition-all backdrop-blur-xl"
+                className="w-11 h-11 rounded-xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center text-white/40 hover:text-white hover:bg-white/[0.12] transition-all backdrop-blur-xl touch-target"
+                aria-label="Previous month"
               >
                 <ChevronLeft className="w-5 h-5" />
               </motion.button>
               <motion.button
                 whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }}
                 onClick={next}
-                className="w-11 h-11 rounded-xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center text-white/40 hover:text-white hover:bg-white/[0.12] transition-all backdrop-blur-xl"
+                className="w-11 h-11 rounded-xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center text-white/40 hover:text-white hover:bg-white/[0.12] transition-all backdrop-blur-xl touch-target"
+                aria-label="Next month"
               >
                 <ChevronRight className="w-5 h-5" />
               </motion.button>
@@ -335,7 +337,7 @@ const CalendarView = () => {
                           className={`mt-2 px-2 py-1.5 rounded-lg bg-gradient-to-r ${event.gradient} border flex items-center gap-2 overflow-hidden`}
                           style={{ borderColor: `${event.color}33` }}
                         >
-                          <img
+                          <img loading="lazy"
                             src={event.image}
                             alt={event.destination}
                             className="w-5 h-5 rounded object-cover shrink-0 ring-1 ring-white/10"
@@ -367,7 +369,7 @@ const CalendarView = () => {
                       {/* Trip Image Cover */}
                       {selectedEvent && (
                         <div className="relative h-40 overflow-hidden">
-                          <img
+                          <img loading="lazy"
                             src={selectedEvent.image}
                             alt={selectedEvent.destination}
                             className="w-full h-full object-cover"
@@ -454,7 +456,7 @@ const CalendarView = () => {
                     <Sparkles className="w-4 h-4 text-primary" />
                     <h3 className="text-white font-bold text-sm">Upcoming Trips</h3>
                   </div>
-                  <button className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-white/30 hover:text-white hover:bg-white/[0.08] transition-all">
+                  <button className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-white/30 hover:text-white hover:bg-white/[0.08] transition-all touch-target" aria-label="Add new trip">
                     <Plus className="w-4 h-4" />
                   </button>
                 </div>
@@ -471,7 +473,7 @@ const CalendarView = () => {
                     >
                       {/* Trip thumbnail */}
                       <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 ring-1 ring-white/10 group-hover:ring-white/20 transition-all">
-                        <img src={event.image} alt={event.destination} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                        <img loading="lazy" src={event.image} alt={event.destination} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-white/80 text-xs font-bold truncate group-hover:text-white transition-colors">{event.label}</p>
@@ -517,7 +519,7 @@ const CalendarView = () => {
                     >
                       {/* Destination photo */}
                       <div className="w-full md:w-44 h-32 md:h-28 rounded-2xl overflow-hidden shrink-0 ring-1 ring-white/10 group-hover:ring-white/20 transition-all">
-                        <img
+                        <img loading="lazy"
                           src={event.image}
                           alt={event.destination}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
@@ -582,7 +584,7 @@ const CalendarView = () => {
               onClick={() => { setCurrentMonth(event.month); setCurrentYear(event.year); setSelectedDay(event.start); }}
               className="relative rounded-2xl overflow-hidden cursor-pointer group border border-white/[0.06] hover:border-white/20 transition-all aspect-[4/3]"
             >
-              <img
+              <img loading="lazy"
                 src={event.image}
                 alt={event.destination}
                 className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"

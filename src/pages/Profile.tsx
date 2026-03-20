@@ -148,7 +148,7 @@ const Profile = () => {
               >
                 <div className="w-full h-full rounded-[2.4rem] bg-black overflow-hidden relative">
                   {photoUrl ? (
-                    <img src={photoUrl} alt={name} className="w-full h-full object-cover transition-transform group-hover:scale-110" />
+                    <img loading="lazy" src={photoUrl} alt={name} className="w-full h-full object-cover transition-transform group-hover:scale-110" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center bg-white/5">
                       <span className="text-4xl font-display font-black text-primary">{name ? name.substring(0, 2).toUpperCase() : "ET"}</span>
@@ -157,8 +157,9 @@ const Profile = () => {
 
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-all flex flex-col items-center justify-center gap-2"
+                    className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-all flex flex-col items-center justify-center gap-2 touch-target"
                     disabled={uploading}
+                    aria-label="Update profile photo"
                   >
                     {uploading ? <Loader2 className="w-6 h-6 text-white animate-spin" /> : <Camera className="w-6 h-6 text-white" />}
                     <span className="text-[10px] uppercase font-black tracking-widest text-white">Update Photo</span>
@@ -284,7 +285,7 @@ const Profile = () => {
                   whileHover={{ y: -8 }}
                   className="group relative h-48 rounded-[2rem] overflow-hidden border border-white/5 cursor-pointer"
                 >
-                  <img src={dest.image} alt={dest.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-125" />
+                  <img loading="lazy" src={dest.image} alt={dest.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-125" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-80 group-hover:opacity-40 transition-opacity" />
                   <div className="absolute bottom-6 left-6">
                     <p className="text-white font-display text-lg mb-0.5">{dest.name}</p>
@@ -349,7 +350,8 @@ const Profile = () => {
                 </div>
                 <button
                   onClick={() => { setNotifications(!notifications); toast({ title: notifications ? "Muted" : "Active" }); }}
-                  className={`w-12 h-6 rounded-full transition-all relative p-1 ${notifications ? "bg-primary" : "bg-white/10"}`}
+                  className={`w-12 h-6 rounded-full transition-all relative p-1 touch-target ${notifications ? "bg-primary" : "bg-white/10"}`}
+                  aria-label={notifications ? "Disable notifications" : "Enable notifications"}
                 >
                   <motion.div
                     animate={{ x: notifications ? 24 : 0 }}

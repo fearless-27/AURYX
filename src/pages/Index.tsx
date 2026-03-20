@@ -190,9 +190,9 @@ const Index = () => {
       {/* ── Cinematic Hero ── */}
       <section
         ref={heroRef}
-        className="relative h-[450px] rounded-[2.5rem] overflow-hidden flex items-center p-8 md:p-12 lg:p-16 border border-white/5"
+        className="relative min-h-[380px] md:h-[450px] rounded-[2.5rem] overflow-hidden flex items-center p-6 md:p-12 lg:p-16 border border-white/5"
       >
-        <img
+        <img loading="lazy"
           ref={heroImageRef}
           src={heroImage}
           className="absolute inset-0 w-full h-full object-cover scale-125 brightness-50"
@@ -210,7 +210,7 @@ const Index = () => {
             <span className="text-xs font-semibold text-white uppercase tracking-wider">AURYX</span>
           </motion.div>
 
-          <h1 className="font-display text-4xl md:text-6xl text-white mb-6 leading-tight">
+          <h1 className="font-display text-3xl sm:text-5xl md:text-6xl text-white mb-6 leading-tight">
             Welcome, <br />
             <span className="text-gradient-gold">{userName || typedText}</span>
             <motion.span
@@ -320,7 +320,7 @@ const Index = () => {
               </div>
             </div>
 
-            <div className="h-[450px] relative bg-[#020202]">
+            <div className="h-[300px] md:h-[450px] relative bg-[#020202]">
               <Suspense fallback={
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
@@ -348,7 +348,7 @@ const Index = () => {
                 <Sparkles className="w-6 h-6 text-primary" />
                 <h2 className="font-display text-2xl text-white">Your Favorites</h2>
               </div>
-              <div className="grid grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {Array.from(favorites).slice(0, 4).map((fav, i) => (
                   <DestinationCard key={fav} name={fav} country="Saved Location" image={`https://loremflickr.com/800/600/${encodeURIComponent(fav)},travel/all`} rating={4.8} index={i} />
                 ))}
@@ -362,7 +362,7 @@ const Index = () => {
                 <Globe className="w-6 h-6 text-primary" />
                 <h2 className="font-display text-2xl text-white">Discover</h2>
               </div>
-              <div className="grid grid-cols-2 gap-6 opacity-60 grayscale-[0.3]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 opacity-60 grayscale-[0.3]">
                 {destinations.map((dest, i) => (
                   <DestinationCard key={dest.name} {...dest} index={i} />
                 ))}

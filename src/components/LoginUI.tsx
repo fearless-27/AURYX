@@ -518,7 +518,7 @@ const LoginUI = () => {
                 {/* Parallax Image */}
                 <div className="absolute inset-0 transition-transform duration-1000 ease-out will-change-transform"
                     style={{ transform: `scale(1.1) translate(${mousePos.x * -10}px, ${mousePos.y * -10}px)` }}>
-                    <img src="https://images.unsplash.com/photo-1506929562872-bb421503ef21?q=80&w=2068&auto=format&fit=crop"
+                    <img loading="lazy" src="https://images.unsplash.com/photo-1506929562872-bb421503ef21?q=80&w=2068&auto=format&fit=crop"
                         alt="Tropical paradise beach" className="w-full h-full object-cover" />
                 </div>
 

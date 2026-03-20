@@ -142,7 +142,7 @@ const Explore = () => {
         <div className="absolute inset-0 grid grid-cols-4 grayscale-[0.5] opacity-40">
           {[destParis, destTokyo, destBali, destNyc].map((img, i) => (
             <div key={i} className="relative overflow-hidden">
-              <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" />
+              <img loading="lazy" src={img} alt="" className="absolute inset-0 w-full h-full object-cover" />
             </div>
           ))}
         </div>
@@ -261,7 +261,16 @@ const Explore = () => {
                       whileHover={{ y: -6 }}
                       className="relative min-w-[240px] h-[160px] rounded-2xl overflow-hidden cursor-pointer group border border-white/[0.06] hover:border-white/20 transition-all shrink-0"
                     >
-                      <img src={city.image} alt={city.name} className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                      <img loading="lazy" 
+                        src={city.image} 
+                        alt={city.name} 
+                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
+                        onError={(e) => {
+                          const target = e.target as HTMLImageElement;
+                          target.src = "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?q=80&w=2070&auto=format&fit=crop";
+                          target.onerror = null;
+                        }}
+                      />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
                       <div className="absolute bottom-0 left-0 right-0 p-4">
                         <div className="flex items-center gap-2 mb-1">
@@ -280,7 +289,7 @@ const Explore = () => {
               </section>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filtered.map((city) => (
                 <motion.div
                   key={city.name}
@@ -291,7 +300,16 @@ const Explore = () => {
                   className="rounded-[2.5rem] overflow-hidden group border border-white/[0.06] bg-[#050505] hover:border-white/15 transition-all"
                 >
                   <div className="relative h-60 overflow-hidden">
-                    <img src={city.image} alt={city.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                    <img loading="lazy" 
+                      src={city.image} 
+                      alt={city.name} 
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" 
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.src = "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?q=80&w=2070&auto=format&fit=crop";
+                        target.onerror = null;
+                      }}
+                    />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-black/20 to-transparent opacity-90" />
                     <div className="absolute top-5 left-5 flex items-center gap-1.5 bg-black/40 backdrop-blur-xl rounded-full px-3 py-1 border border-white/10">
                       <Star className="w-3 h-3 text-primary fill-primary" />
@@ -301,7 +319,8 @@ const Explore = () => {
                       whileHover={{ scale: 1.1 }}
                       whileTap={{ scale: 0.9 }}
                       onClick={(e) => toggleFavorite(city.name, e)}
-                      className="absolute top-5 right-5 w-10 h-10 rounded-xl bg-black/30 backdrop-blur-xl border border-white/10 flex items-center justify-center"
+                      className="absolute top-5 right-5 w-10 h-10 rounded-xl bg-black/30 backdrop-blur-xl border border-white/10 flex items-center justify-center touch-target"
+                      aria-label={favorites.has(city.name) ? "Remove from favorites" : "Add to favorites"}
                     >
                       <Heart className={`w-4 h-4 transition-all ${favorites.has(city.name) ? "fill-primary text-primary" : "text-white/60"}`} />
                     </motion.button>
@@ -323,7 +342,7 @@ const Explore = () => {
             initial={{ opacity: 0, scale: 1.02 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
-            className="rounded-[2.5rem] overflow-hidden border border-white/10 h-[650px] relative shadow-2xl"
+            className="rounded-[2.5rem] overflow-hidden border border-white/10 h-[400px] lg:h-[650px] relative shadow-2xl"
           >
             <MapComponent
               locations={filtered.map(c => ({
@@ -340,7 +359,7 @@ const Explore = () => {
             {selectedMapLocation && (
               <div className="absolute bottom-8 left-8 z-[1000] glass p-0 rounded-[2.5rem] border border-primary/20 max-w-sm backdrop-blur-3xl shadow-2xl overflow-hidden">
                 <div className="relative h-32">
-                  <img src={selectedMapLocation.image} alt="" className="w-full h-full object-cover" />
+                  <img loading="lazy" src={selectedMapLocation.image} alt="" className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
                 </div>
                 <div className="p-7 pt-2">

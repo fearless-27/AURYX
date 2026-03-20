@@ -101,7 +101,7 @@ const TripDetail = () => {
       {/* ── Premium Trip Header ── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 px-4">
         <div className="flex items-center gap-6">
-          <Link to="/dashboard/trips" className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all">
+          <Link to="/dashboard/trips" className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all touch-target" aria-label="Back to My Trips">
             <ArrowLeft className="w-5 h-5" />
           </Link>
           <div>
@@ -115,7 +115,7 @@ const TripDetail = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="w-full md:w-auto flex flex-col md:flex-row items-stretch md:items-center gap-3">
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
@@ -123,7 +123,7 @@ const TripDetail = () => {
               navigator.clipboard.writeText(window.location.href);
               toast({ title: "Link Copied!", description: "Trip link copied to clipboard" });
             }}
-            className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-white/5 border border-white/10 text-[10px] uppercase font-black tracking-widest text-white/40 hover:text-white transition-all shadow-xl"
+            className="flex justify-center items-center gap-2 px-6 py-3 rounded-2xl bg-white/5 border border-white/10 text-[10px] uppercase font-black tracking-widest text-white/40 hover:text-white transition-all shadow-xl"
           >
             <Share2 className="w-3.5 h-3.5" /> Synchronize Link
           </motion.button>
@@ -131,7 +131,7 @@ const TripDetail = () => {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => navigate(`/dashboard/edit-trip/${id}`)}
-            className="flex items-center gap-2 px-8 py-3 rounded-2xl bg-primary text-black text-[10px] uppercase font-black tracking-widest gold-glow transition-all"
+            className="flex justify-center items-center gap-2 px-8 py-3 rounded-2xl bg-primary text-black text-[10px] uppercase font-black tracking-widest gold-glow transition-all"
           >
             <Edit className="w-3.5 h-3.5" /> Re-Calibrate
           </motion.button>
@@ -139,7 +139,9 @@ const TripDetail = () => {
             whileHover={{ scale: 1.05, backgroundColor: "rgba(239, 68, 68, 0.1)", color: "#ef4444" }}
             whileTap={{ scale: 0.95 }}
             onClick={handleDelete}
-            className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white/20 hover:border-red-500/50 transition-all"
+            className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white/20 hover:border-red-500/50 transition-all touch-target"
+            aria-label="Delete trip"
+            title="Delete Expedition"
           >
             <Trash2 className="w-4 h-4" />
           </motion.button>
@@ -147,7 +149,7 @@ const TripDetail = () => {
       </div>
 
       {/* ── Cinematic Visual Architecture ── */}
-      <section className="relative h-[400px] rounded-[3rem] overflow-hidden border border-white/5">
+      <section className="relative h-[280px] md:h-[400px] rounded-[3rem] overflow-hidden border border-white/5">
         <motion.img
           src={`https://loremflickr.com/1200/800/${encodeURIComponent(trip.destination.split(',')[0])},travel/all`}
           alt={trip.destination}
@@ -155,10 +157,15 @@ const TripDetail = () => {
           initial={{ scale: 1.1, filter: "brightness(0.3)" }}
           animate={{ scale: 1, filter: "brightness(0.5)" }}
           transition={{ duration: 2, ease: "easeOut" }}
+          onError={(e) => {
+            const target = e.target as HTMLImageElement;
+            target.src = "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?q=80&w=2070&auto=format&fit=crop";
+            target.onerror = null;
+          }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-90" />
 
-        <div className="absolute bottom-10 left-10 md:left-14 right-10 flex flex-col md:flex-row md:items-end justify-between gap-8">
+        <div className="absolute bottom-6 md:bottom-10 left-6 md:left-14 right-6 md:right-10 flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8">
           <div className="space-y-6">
             <div className="flex flex-wrap gap-4">
               {[
@@ -200,7 +207,7 @@ const TripDetail = () => {
       </section>
 
       {/* ── Resource Allocation Matrix ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 px-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 px-4">
         {[
           { label: "Total Resource", value: `$${totalBudget.toLocaleString()}`, icon: DollarSign, color: "text-white" },
           { label: "Projected Cost", value: `$${Math.round(totalBudget * 0.8).toLocaleString()}`, icon: Activity, color: "text-white/60" },
@@ -245,16 +252,16 @@ const TripDetail = () => {
             >
               <button
                 onClick={() => setExpandedDay(activeExpandedDay === day.id ? null : day.id)}
-                className="w-full px-8 py-6 flex items-center gap-6 hover:bg-white/[0.02] transition-colors group"
+                className="w-full px-6 py-4 md:px-8 md:py-6 flex items-center gap-4 md:gap-6 hover:bg-white/[0.02] transition-colors group"
               >
-                <span className={`w-12 h-12 rounded-2xl flex items-center justify-center text-sm font-black transition-all ${activeExpandedDay === day.id ? "bg-primary text-black gold-glow" : "bg-white/5 text-white/20 group-hover:text-white"}`}>
+                <span className={`w-10 h-10 md:w-12 md:h-12 shrink-0 rounded-2xl flex items-center justify-center text-xs md:text-sm font-black transition-all ${activeExpandedDay === day.id ? "bg-primary text-black gold-glow" : "bg-white/5 text-white/20 group-hover:text-white"}`}>
                   0{day.day}
                 </span>
                 <div className="flex-1 text-left">
                   <h3 className="font-display text-lg text-white group-hover:text-primary transition-colors">{day.title}</h3>
                   <p className="text-[10px] text-white/20 uppercase font-black tracking-widest mt-1">{day.activities.length} Tactical Phases</p>
                 </div>
-                {activeExpandedDay === day.id ? <ChevronUp className="w-5 h-5 text-primary" /> : <ChevronDown className="w-5 h-5 text-white/20" />}
+                {activeExpandedDay === day.id ? <ChevronUp className="w-5 h-5 text-primary shrink-0" /> : <ChevronDown className="w-5 h-5 text-white/20 shrink-0" />}
               </button>
 
               <AnimatePresence>
@@ -266,7 +273,7 @@ const TripDetail = () => {
                     transition={{ duration: 0.4, ease: "circOut" }}
                     className="overflow-hidden"
                   >
-                    <div className="px-8 pb-8 pt-2 space-y-3">
+                    <div className="px-6 md:px-8 pb-6 md:pb-8 pt-2 space-y-3">
                       {day.activities.map((activity: UIActivity, ai: number) => {
                         const key = `${day.id}-${ai}`;
                         const done = completedActivities.has(key);

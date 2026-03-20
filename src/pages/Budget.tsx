@@ -197,7 +197,7 @@ const Budget = () => {
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.4 }}
-          className="glass rounded-[3rem] p-10 border border-white/5 relative overflow-hidden group"
+          className="glass rounded-[3rem] p-6 md:p-10 border border-white/5 relative overflow-hidden group"
         >
           <div className="flex items-center justify-between mb-12 relative z-10">
             <div>
@@ -270,7 +270,7 @@ const Budget = () => {
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.5 }}
-          className="glass rounded-[3rem] p-10 border border-white/5 relative overflow-hidden group"
+          className="glass rounded-[3rem] p-6 md:p-10 border border-white/5 relative overflow-hidden group"
         >
           <div className="flex items-center justify-between mb-12 relative z-10">
             <div>
@@ -322,7 +322,7 @@ const Budget = () => {
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.6 }}
-        className="glass rounded-[3rem] p-10 md:p-14 border border-white/5 relative overflow-hidden"
+        className="glass rounded-[3rem] p-6 md:p-14 border border-white/5 relative overflow-hidden"
       >
         <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[80px] rounded-full opacity-50" />
 
@@ -370,7 +370,7 @@ const Budget = () => {
       </motion.div>
 
       {/* ── Executive Advisory Protocol ── */}
-      <section className="glass rounded-[3rem] p-12 flex flex-col md:flex-row items-center gap-10 border border-white/5 bg-gradient-to-br from-emerald-500/5 via-black/40 to-black relative overflow-hidden group">
+      <section className="glass rounded-[3rem] p-8 md:p-12 flex flex-col md:flex-row items-center gap-10 border border-white/5 bg-gradient-to-br from-emerald-500/5 via-black/40 to-black relative overflow-hidden group">
         <div className="absolute inset-0 bg-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
 
         <div className="w-28 h-28 bg-emerald-400/10 rounded-[2.5rem] flex items-center justify-center border border-emerald-400/20 shrink-0 shadow-2xl shadow-emerald-400/10 relative z-10">
@@ -392,7 +392,7 @@ const Budget = () => {
         <motion.button
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          className="px-10 py-5 bg-white/5 hover:bg-emerald-400 hover:text-black text-white rounded-[1.5rem] text-[10px] font-black uppercase tracking-[0.2em] border border-white/10 hover:border-emerald-400 transition-all shadow-2xl relative z-10"
+          className="w-full md:w-auto text-center px-10 py-5 bg-white/5 hover:bg-emerald-400 hover:text-black text-white rounded-[1.5rem] text-[10px] font-black uppercase tracking-[0.2em] border border-white/10 hover:border-emerald-400 transition-all shadow-2xl relative z-10"
         >
           Execute Strategy
         </motion.button>

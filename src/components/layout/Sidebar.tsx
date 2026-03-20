@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { signOut, onAuthStateChanged } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
+import { useNotifications } from "@/hooks/useNotifications";
 import {
     LayoutDashboard,
     Map,
@@ -20,27 +21,29 @@ import {
     X
 } from "lucide-react";
 
-const navItems = [
-    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard", badge: 0 },
-    { icon: Map, label: "My Trips", path: "/dashboard/trips", badge: 3 },
-    { icon: PlusCircle, label: "Create Trip", path: "/dashboard/create-trip", badge: 0 },
-    { icon: Calendar, label: "Calendar", path: "/dashboard/calendar", badge: 0 },
-    { icon: Search, label: "Explore", path: "/dashboard/explore", badge: 0 },
-    { icon: BarChart3, label: "Budget", path: "/dashboard/budget", badge: 0 },
-    { icon: User, label: "Profile", path: "/dashboard/profile", badge: 0 },
-];
-
 interface SidebarProps {
     isOpen?: boolean;
     onToggle?: () => void;
     isCollapsed: boolean;
     onCollapse: (collapsed: boolean) => void;
+    isMobile?: boolean;
 }
 
-const Sidebar = ({ isOpen, onToggle, isCollapsed, onCollapse }: SidebarProps) => {
+const Sidebar = ({ isOpen, onToggle, isCollapsed, onCollapse, isMobile }: SidebarProps) => {
+    const { unreadCount } = useNotifications();
     const [userName, setUserName] = useState("Explorer");
     const [userInitials, setUserInitials] = useState("EX");
     const [userPhoto, setUserPhoto] = useState<string | null>(null);
+
+    const dynamicNavItems = [
+        { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard", badge: unreadCount },
+        { icon: Map, label: "My Trips", path: "/dashboard/trips", badge: 0 },
+        { icon: PlusCircle, label: "Create Trip", path: "/dashboard/create-trip", badge: 0 },
+        { icon: Calendar, label: "Calendar", path: "/dashboard/calendar", badge: 0 },
+        { icon: Search, label: "Explore", path: "/dashboard/explore", badge: 0 },
+        { icon: BarChart3, label: "Budget", path: "/dashboard/budget", badge: 0 },
+        { icon: User, label: "Profile", path: "/dashboard/profile", badge: 0 },
+    ];
 
     useEffect(() => {
         let unsubscribeFirestore: (() => void) | null = null;
@@ -91,8 +94,8 @@ const Sidebar = ({ isOpen, onToggle, isCollapsed, onCollapse }: SidebarProps) =>
         <motion.aside
             initial={false}
             animate={{
-                width: isCollapsed ? 80 : 280,
-                x: (typeof window !== 'undefined' && window.innerWidth < 768) ? (isOpen ? 0 : -300) : 0
+                width: isMobile ? 280 : (isCollapsed ? 80 : 280),
+                x: isMobile ? (isOpen ? 0 : "-100%") : 0
             }}
             transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
             className="fixed left-0 top-0 h-screen glass border-r border-white/5 z-[60] flex flex-col"
@@ -101,7 +104,8 @@ const Sidebar = ({ isOpen, onToggle, isCollapsed, onCollapse }: SidebarProps) =>
             <div className="md:hidden absolute top-5 right-5 z-[70]">
                 <button
                     onClick={onToggle}
-                    className="w-10 h-10 rounded-xl glass border border-white/10 flex items-center justify-center text-white/40 hover:text-white transition-all shadow-xl"
+                    className="w-10 h-10 rounded-xl glass border border-white/10 flex items-center justify-center text-white/40 hover:text-white transition-all shadow-xl touch-target"
+                    aria-label="Close menu"
                 >
                     <X className="w-5 h-5" />
                 </button>
@@ -134,7 +138,7 @@ const Sidebar = ({ isOpen, onToggle, isCollapsed, onCollapse }: SidebarProps) =>
 
             {/* Navigation */}
             <nav className="flex-1 py-6 px-3 space-y-1.5 overflow-y-auto custom-scrollbar">
-                {navItems.map((item) => {
+                {dynamicNavItems.map((item) => {
                     return (
                         <NavLink
                             key={item.path}
@@ -197,7 +201,7 @@ const Sidebar = ({ isOpen, onToggle, isCollapsed, onCollapse }: SidebarProps) =>
                 >
                     <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center flex-shrink-0 overflow-hidden border border-white/10 shadow-inner">
                         {userPhoto ? (
-                            <img src={userPhoto} alt={userName} className="w-full h-full object-cover scale-110 transition-transform hover:scale-125" />
+                            <img loading="lazy" src={userPhoto} alt={userName} className="w-full h-full object-cover scale-110 transition-transform hover:scale-125" />
                         ) : (
                             <span className="text-xs font-black text-primary">{userInitials}</span>
                         )}
@@ -225,8 +229,9 @@ const Sidebar = ({ isOpen, onToggle, isCollapsed, onCollapse }: SidebarProps) =>
 
                     <button
                         onClick={() => onCollapse(!isCollapsed)}
-                        className={`flex items-center justify-center p-3.5 rounded-2xl text-white/40 hover:bg-white/5 hover:text-white transition-all ${isCollapsed ? "w-full" : "w-12"}`}
+                        className={`flex items-center justify-center p-3.5 rounded-2xl text-white/40 hover:bg-white/5 hover:text-white transition-all touch-target ${isCollapsed ? "w-full" : "w-12"}`}
                         title={isCollapsed ? "Expand" : "Collapse"}
+                        aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
                     >
                         {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
                     </button>

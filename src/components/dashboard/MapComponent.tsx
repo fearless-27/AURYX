@@ -32,7 +32,7 @@ const MapComponent = ({
     locations,
     center,
     zoom = 3,
-    className = "h-[400px] w-full rounded-xl overflow-hidden shadow-lg border border-border"
+  className = "h-[400px] w-full max-w-full rounded-xl overflow-hidden shadow-lg border border-border"
 }: MapComponentProps) => {
 
     const mapCenter: [number, number] = center || (locations.length > 0

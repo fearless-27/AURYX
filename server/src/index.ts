@@ -8,9 +8,13 @@ import admin from "firebase-admin";
 import tripRouter from "./routes/trips.js";
 import favoriteRouter from "./routes/favorites.js";
 import statsRouter from "./routes/stats.js";
+import notificationRouter from "./routes/notifications.js";
 import path from "path";
 import { fileURLToPath } from "url";
 import fs from "fs";
+import { createServer } from "http";
+import { initSocket } from "./lib/socket.js";
+import { requireAuth } from "./middleware/auth.js";
 
 // Sentry Initialization (only in production with a valid DSN)
 const SENTRY_DSN = process.env.SENTRY_DSN;
@@ -73,11 +77,13 @@ app.get("/api/health", (_req: Request, res: Response) => {
 });
 
 /* ── Modular Routers ── */
-app.use("/api/trips", tripRouter);
-app.use("/api/favorites", favoriteRouter);
-app.use("/api/stats", statsRouter);
+app.use("/api/trips", requireAuth, tripRouter);
+app.use("/api/favorites", requireAuth, favoriteRouter);
+app.use("/api/stats", requireAuth, statsRouter);
+app.use("/api/notifications", requireAuth, notificationRouter);
 
 /* ── Location Proxy (to avoid CORS) ── */
+/* ... existing location proxy ... */
 app.get("/api/location/search", async (req: Request, res: Response) => {
     try {
         const { q } = req.query;
@@ -111,13 +117,16 @@ app.get("/api/location/search", async (req: Request, res: Response) => {
    START
    ═══════════════════════════════════════ */
 
+const server = createServer(app);
+initSocket(server, ALLOWED_ORIGINS);
+
 // Sentry error handler (only in production)
 if (SENTRY_DSN && IS_PROD) {
     Sentry.setupExpressErrorHandler(app);
 }
 
 /* ── Serve Frontend ── */
-// 1. Determine where we are and where to look
+// ... existing frontend serving logic ...
 const rootPath = process.cwd();
 const serverDistPath = __dirname;
 const frontendPaths = [
@@ -169,7 +178,7 @@ if (foundIndex) {
     console.error(`[Frontend] Root directory contents:`, fs.readdirSync(rootPath));
 }
 
-app.listen(PORT, () => {
+server.listen(PORT, () => {
     console.log(`\n🚀 AURYX API server running on http://localhost:${PORT}`);
     console.log(`   Health check: http://localhost:${PORT}/api/health\n`);
 });

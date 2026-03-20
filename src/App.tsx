@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, lazy, Suspense } from 'react';
-import { motion } from "framer-motion";
-import { Routes, Route, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from "framer-motion";
+import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { fetchStats } from '@/lib/api';
@@ -27,6 +27,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { useToast } from "@/hooks/use-toast";
 import AuthModal from '@/components/AuthModal';
 import DashboardLayout from '@/components/layout/DashboardLayout';
+import ScrollToTop from '@/components/ScrollToTop';
 
 // Lazy-loaded pages for code splitting
 const Index = lazy(() => import('./pages/Index'));
@@ -503,7 +504,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
     { name: "Dubai", country: "UAE", image: "https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=800&q=80" },
     { name: "Sydney", country: "Australia", image: "https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=800&q=80" },
     { name: "Cairo", country: "Egypt", image: "https://images.unsplash.com/photo-1572252009286-268acec5ca0a?auto=format&fit=crop&w=800&q=80" },
-    { name: "Amalfi", country: "Italy", image: "https://images.unsplash.com/photo-1516483642785-e91a595db7df?auto=format&fit=crop&w=800&q=80" }
+    { name: "Amalfi", country: "Italy", image: "/amalfi.png" }
   ];
   const [stats, setStats] = useState<{ totalUsers: number; totalTrips: number; recentUsers: { name: string; initials: string }[] }>({ totalUsers: 0, totalTrips: 0, recentUsers: [] });
 
@@ -569,7 +570,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
           <div className="max-w-[1800px] mx-auto px-8 lg:px-16 py-6 flex items-center justify-between">
             <a href="#" className="flex items-center gap-4 group">
               <div className="w-12 h-12 rounded-2xl overflow-hidden flex items-center justify-center border border-white/10 group-hover:border-primary/50 transition-all duration-500 group-hover:scale-105">
-                <img src="/logo.png" alt="AURYX Logo" className="w-full h-full object-cover scale-110" />
+                <img loading="lazy" src="/logo.png" alt="AURYX Logo" className="w-full h-full object-cover scale-110" />
               </div>
               <span className="font-display text-2xl tracking-tighter text-white group-hover:text-primary transition-colors">
                 AURYX
@@ -597,39 +598,62 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
 
             <button
               onClick={() => setMenuOpen(!menuOpen)}
-              className="md:hidden w-12 h-12 flex items-center justify-center border border-white/10 rounded-2xl text-white hover:bg-white/5 transition-colors"
+              className="md:hidden w-12 h-12 flex items-center justify-center border border-white/10 rounded-2xl text-white hover:bg-white/5 transition-colors z-50 relative touch-target"
             >
               {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
 
           {/* Mobile Menu */}
-          {menuOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="md:hidden absolute top-full left-0 right-0 bg-black/95 backdrop-blur-3xl border-t border-white/5 p-8"
-            >
-              <div className="flex flex-col gap-6">
-                {['Features', 'Destinations', 'How It Works'].map((link) => (
-                  <a key={link} href={`#${link.toLowerCase().replace(/\s+/g, '-')}`} onClick={() => setMenuOpen(false)} className="text-xl font-display text-white/70 hover:text-primary transition-colors">{link}</a>
-                ))}
-                <Button
-                  className="bg-primary hover:bg-primary/80 text-black rounded-full w-full py-4 sm:py-6 font-black uppercase tracking-widest text-sm"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onOpenAuth();
-                  }}
-                >
-                  Get Started
-                </Button>
-              </div>
-            </motion.div>
-          )}
+          <AnimatePresence>
+            {menuOpen && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: '100vh' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                className="md:hidden absolute top-full left-0 right-0 bg-black/95 backdrop-blur-3xl border-t border-white/5 overflow-hidden"
+              >
+                <div className="flex flex-col gap-8 p-8 pt-12">
+                  {['Features', 'Destinations', 'How It Works'].map((link, i) => (
+                    <motion.a 
+                      key={link} 
+                      href={`#${link.toLowerCase().replace(/\s+/g, '-')}`} 
+                      onClick={() => setMenuOpen(false)} 
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -20 }}
+                      transition={{ delay: 0.1 + i * 0.1 }}
+                      className="text-3xl font-display text-white/70 hover:text-primary transition-colors"
+                    >
+                      {link}
+                    </motion.a>
+                  ))}
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 20 }}
+                    transition={{ delay: 0.4 }}
+                    className="mt-4"
+                  >
+                    <Button
+                      className="bg-primary hover:bg-primary/80 text-black rounded-full w-full py-6 font-black uppercase tracking-widest text-sm gold-glow touch-target"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onOpenAuth();
+                      }}
+                    >
+                      Get Started
+                    </Button>
+                  </motion.div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </motion.nav>
 
         {/* Hero Section */}
-        <section ref={heroRef} className="min-h-screen relative overflow-hidden bg-[#050505]">
+        <section ref={heroRef} className="min-h-[85vh] lg:min-h-screen relative overflow-hidden bg-[#050505]">
           {/* Video Background */}
           <video
             ref={videoRef}
@@ -648,7 +672,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
           <div className="absolute inset-0 z-[1] bg-gradient-to-r from-[#050505]/80 via-transparent to-transparent"></div>
           {/* Hard bottom edge to prevent any bleed */}
           <div className="absolute bottom-0 left-0 right-0 h-24 z-[1] bg-gradient-to-t from-[#050505] to-transparent"></div>
-          <div className="relative z-[2] w-full min-h-screen flex flex-col lg:flex-row">
+          <div className="relative z-[2] w-full min-h-[85vh] lg:min-h-screen flex flex-col lg:flex-row">
             {/* Left Content */}
             <div ref={heroTextRef} className="flex-1 flex flex-col justify-center px-6 lg:px-20 pt-24 lg:pt-0">
               <div className="max-w-3xl">
@@ -711,7 +735,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
                         transformClass = style.exit;
                       }
                       return (
-                        <img
+                        <img loading="lazy"
                           key={idx}
                           src={src}
                           alt={`Travel destination ${idx + 1}`}
@@ -736,7 +760,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
                 </div>
 
                 {/* Refined Floating Stats Card */}
-                <div className="absolute -bottom-12 -left-12 bg-black/40 backdrop-blur-3xl border border-white/10 rounded-[2rem] p-8 shadow-2xl z-20 animate-float">
+                <div className="absolute -bottom-8 left-0 right-0 mx-4 md:right-auto md:mx-0 md:-bottom-12 md:-left-12 bg-black/40 backdrop-blur-3xl border border-white/10 rounded-[2rem] p-6 md:p-8 shadow-2xl z-20 animate-float">
                   <div className="flex items-center gap-6">
                     <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center shadow-[0_0_30px_rgba(226,177,112,0.3)]">
                       <Compass className="w-8 h-8 text-black" />
@@ -778,7 +802,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
         <section ref={section2Ref} className="py-32 relative overflow-hidden min-h-screen flex items-center bg-[#050505]" style={{ perspective: '1500px' }}>
           {/* Parallax Background Layer */}
           <div className="absolute inset-0 z-0">
-            <img
+            <img loading="lazy"
               src="https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=2021&auto=format&fit=crop"
               className="w-full h-full object-cover opacity-30 grayscale-[0.2]"
               alt=""
@@ -835,7 +859,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
                 {/* 3D Glow behind image */}
                 <div className="absolute inset-0 bg-primary/20 rounded-[2.5rem] blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
 
-                <img
+                <img loading="lazy"
                   src="/travelers.jpg"
                   alt="Travelers"
                   className="w-full h-auto rounded-[2.5rem] shadow-[0_30px_60px_rgba(0,0,0,0.5)] border border-white/10 relative z-10 transition-transform duration-700 group-hover:scale-[1.02]"
@@ -884,7 +908,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
         <section id="features" ref={featuresRef} className="py-32 relative overflow-hidden bg-[#0a0a0a]" style={{ perspective: '1200px' }}>
           {/* Background Layer */}
           <div className="absolute inset-0 z-0">
-            <img
+            <img loading="lazy"
               src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?q=80&w=2070&auto=format&fit=crop"
               className="w-full h-full object-cover opacity-20 contrast-[1.2]"
               alt=""
@@ -998,7 +1022,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
                 <div className="absolute -inset-20 bg-primary/10 rounded-full blur-[120px] opacity-50"></div>
                 <div className="relative p-4 rounded-[3.5rem] bg-white/[0.03] border border-white/10 backdrop-blur-sm shadow-2xl transition-all duration-700 hover:scale-[1.02]">
                   <div className="relative overflow-hidden rounded-[2.5rem]">
-                    <img
+                    <img loading="lazy"
                       src="/app-mockup.jpg"
                       alt="App Mockup"
                       className="relative z-10 w-full h-auto contrast-[1.1]"
@@ -1053,7 +1077,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 auto-rows-[250px] sm:auto-rows-[280px]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 auto-rows-[250px] sm:auto-rows-[280px]">
               {destinations.map((dest, index) => (
                 <motion.div
                   key={index}
@@ -1068,10 +1092,15 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
                   <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-80 group-hover:opacity-90 transition-opacity z-10"></div>
 
                   {/* Image */}
-                  <img
+                  <img loading="lazy"
                     src={dest.image}
                     alt={dest.name}
                     className="w-full h-full object-cover grayscale-[0.4] group-hover:grayscale-0 group-hover:scale-110 transition-all [transition-duration:1.5s] ease-out"
+                    onError={(e) => {
+                      const target = e.target as HTMLImageElement;
+                      target.src = "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?q=80&w=2070&auto=format&fit=crop";
+                      target.onerror = null; // Prevent infinite loop
+                    }}
                   />
 
                   {/* Badges */}
@@ -1112,7 +1141,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
         <section ref={welcomeSectionRef} className="py-32 bg-[#0a0a0a] relative overflow-hidden" style={{ perspective: '1500px' }}>
           {/* Parallax Layer */}
           <div className="absolute inset-0 z-0">
-            <img
+            <img loading="lazy"
               src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop"
               className="w-full h-full object-cover opacity-20 contrast-[1.2]"
               alt=""
@@ -1152,7 +1181,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
               <div ref={welcomeImageRef} className="relative group" style={{ transform: 'rotateY(-10deg)', transformStyle: 'preserve-3d' }}>
                 <div className="absolute -inset-1 z-0 bg-primary/20 blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-1000"></div>
                 <div className="relative p-2 rounded-[2.5rem] bg-white/[0.02] border border-white/10 backdrop-blur-sm">
-                  <img
+                  <img loading="lazy"
                     src="/route-map.jpg"
                     alt="Global Routes"
                     className="w-full h-auto rounded-[2rem] shadow-2xl relative z-10 grayscale-[0.5] contrast-[1.1] group-hover:grayscale-0 transition-all duration-1000"
@@ -1231,7 +1260,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
             >
               {/* Parallax Image Layer */}
               <div className="absolute inset-0 z-0 opacity-20">
-                <img
+                <img loading="lazy"
                   src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=2070&auto=format&fit=crop"
                   className="w-full h-full object-cover grayscale"
                   alt=""
@@ -1274,7 +1303,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
               <div>
                 <div className="flex items-center gap-2 mb-8 group">
                   <div className="w-12 h-12 rounded-full overflow-hidden flex items-center justify-center bg-white/[0.03] border border-white/10 group-hover:border-primary/50 transition-colors">
-                    <img src="/logo.png" alt="AURYX Logo" className="w-full h-full object-cover" />
+                    <img loading="lazy" src="/logo.png" alt="AURYX Logo" className="w-full h-full object-cover" />
                   </div>
                   <span className="font-display text-2xl tracking-tight text-white group-hover:text-[#e2b170] transition-colors">AURYX</span>
                 </div>
@@ -1388,6 +1417,7 @@ function App() {
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [cursorExpanded, setCursorExpanded] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const hasNavigated = useRef(false);
 
   useEffect(() => {
@@ -1442,21 +1472,45 @@ function App() {
   return (
     <>
       <Suspense fallback={<PageLoader />}>
-        <Routes>
-          <Route path="/" element={<LandingPage onOpenAuth={() => setIsAuthOpen(true)} />} />
-          <Route path="/dashboard" element={<DashboardLayout />}>
-            <Route index element={<Index />} />
-            <Route path="trips" element={<MyTrips />} />
-            <Route path="trips/:id" element={<TripDetail />} />
-            <Route path="create-trip" element={<CreateTrip />} />
-            <Route path="edit-trip/:id" element={<CreateTrip />} />
-            <Route path="calendar" element={<CalendarView />} />
-            <Route path="explore" element={<Explore />} />
-            <Route path="budget" element={<Budget />} />
-            <Route path="profile" element={<Profile />} />
-          </Route>
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <AnimatePresence mode="wait">
+          <Routes location={location} key={location.pathname.split('/')[1] || 'root'}>
+            <Route path="/" element={
+              <motion.div
+                key="landing"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.5 }}
+                className="w-full min-h-screen"
+              >
+                <LandingPage onOpenAuth={() => setIsAuthOpen(true)} />
+              </motion.div>
+            } />
+            <Route path="/dashboard" element={
+              <motion.div
+                key="dashboard"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.5 }}
+                className="w-full min-h-screen"
+              >
+                <DashboardLayout />
+              </motion.div>
+            }>
+              <Route index element={<Index />} />
+              <Route path="trips" element={<MyTrips />} />
+              <Route path="trips/:id" element={<TripDetail />} />
+              <Route path="create-trip" element={<CreateTrip />} />
+              <Route path="edit-trip/:id" element={<CreateTrip />} />
+              <Route path="calendar" element={<CalendarView />} />
+              <Route path="explore" element={<Explore />} />
+              <Route path="budget" element={<Budget />} />
+              <Route path="profile" element={<Profile />} />
+            </Route>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </AnimatePresence>
       </Suspense>
       <AuthModal
         isOpen={isAuthOpen}
@@ -1485,6 +1539,8 @@ function App() {
           style={{ width: `${scrollProgress}%` }}
         />
       </div>
+
+      <ScrollToTop />
     </>
   );
 }

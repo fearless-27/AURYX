@@ -3,6 +3,7 @@ import prisma from "../db.js";
 import { AuthRequest } from "../middleware/auth.js";
 import { ensureUser } from "../helpers/ensureUser.js";
 import { TripCreateSchema, TripUpdateSchema } from "../lib/validateTrip.js";
+import { createNotification } from "../lib/sendNotification.js";
 
 const router = Router();
 
@@ -59,6 +60,15 @@ router.post("/", async (req: AuthRequest, res: Response) => {
                 sections: data.sections,
             },
         });
+
+        // Send real-time notification
+        await createNotification({
+            userId: user.id,
+            type: "trip",
+            title: "New Journey Created",
+            message: `Your trip to ${data.destination} has been scheduled successfully.`
+        });
+
         res.status(201).json(trip);
     } catch (err) {
         console.error("POST /api/trips error:", err);

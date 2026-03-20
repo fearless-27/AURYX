@@ -51,7 +51,7 @@ const MyTrips = () => {
     <div className="max-w-7xl mx-auto space-y-12 pb-20 px-4 md:px-6">
 
       {/* ── Premium Journeys Header ── */}
-      <section className="relative h-[300px] rounded-[2.5rem] overflow-hidden flex items-end p-8 md:p-12 border border-white/5 bg-gradient-to-br from-primary/10 via-black to-black">
+      <section className="relative h-[200px] md:h-[300px] rounded-[2.5rem] overflow-hidden flex items-end p-8 md:p-12 border border-white/5 bg-gradient-to-br from-primary/10 via-black to-black">
         <div className="absolute top-0 left-0 w-full h-full bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10 pointer-events-none" />
         <div className="absolute top-1/2 right-0 w-[40%] h-full bg-primary/5 blur-[100px] rounded-full translate-x-1/2 -translate-y-1/2" />
 
@@ -98,13 +98,13 @@ const MyTrips = () => {
           />
         </div>
 
-        <div className="flex flex-wrap gap-6 items-center w-full lg:w-auto">
-          <div className="flex p-1.5 bg-white/[0.03] backdrop-blur-xl rounded-full border border-white/5">
+        <div className="flex flex-wrap gap-4 md:gap-6 items-center w-full lg:w-auto">
+          <div className="flex overflow-x-auto no-scrollbar max-w-[calc(100vw-2rem)] md:max-w-none p-1.5 bg-white/[0.03] backdrop-blur-xl rounded-full border border-white/5">
             {filters.map((f) => (
               <button
                 key={f}
                 onClick={() => setActiveFilter(f)}
-                className={`px-8 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${activeFilter === f
+                className={`px-4 md:px-8 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${activeFilter === f
                   ? "bg-[#fab428] text-black shadow-[0_0_20px_rgba(250,180,40,0.4)]"
                   : "text-white/40 hover:text-white"
                   }`}
@@ -117,13 +117,17 @@ const MyTrips = () => {
           <div className="flex p-1.5 bg-white/[0.03] backdrop-blur-xl rounded-full border border-white/5 h-[52px]">
             <button
               onClick={() => setViewMode("grid")}
-              className={`w-12 h-full rounded-full transition-all flex items-center justify-center ${viewMode === "grid" ? "bg-white/10 text-white shadow-inner" : "text-white/20 hover:text-white/40"}`}
+              className={`w-12 h-full rounded-full transition-all flex items-center justify-center touch-target ${viewMode === "grid" ? "bg-white/10 text-white shadow-inner" : "text-white/20 hover:text-white/40"}`}
+              aria-label="Grid view"
+              title="Grid View"
             >
               <Grid3X3 className="w-5 h-5" />
             </button>
             <button
               onClick={() => setViewMode("list")}
-              className={`w-12 h-full rounded-full transition-all flex items-center justify-center ${viewMode === "list" ? "bg-white/10 text-white shadow-inner" : "text-white/20 hover:text-white/40"}`}
+              className={`w-12 h-full rounded-full transition-all flex items-center justify-center touch-target ${viewMode === "list" ? "bg-white/10 text-white shadow-inner" : "text-white/20 hover:text-white/40"}`}
+              aria-label="List view"
+              title="List View"
             >
               <List className="w-5 h-5" />
             </button>
@@ -181,10 +185,10 @@ const MyTrips = () => {
                 >
                   <Link
                     to={`/dashboard/trips/${trip.id}`}
-                    className="glass flex items-center gap-6 p-4 rounded-[1.5rem] border border-white/5 transition-all hover:bg-white/[0.05] group"
+                    className="glass flex items-center gap-4 md:gap-6 p-3 md:p-4 rounded-[1.5rem] border border-white/5 transition-all hover:bg-white/[0.05] group"
                   >
                     <div className="w-24 h-20 rounded-xl overflow-hidden shrink-0 border border-white/10">
-                      <img src={trip.image} alt={trip.title} className="w-full h-full object-cover transition-transform group-hover:scale-110" />
+                      <img loading="lazy" src={trip.image} alt={trip.title} className="w-full h-full object-cover transition-transform group-hover:scale-110" />
                     </div>
 
                     <div className="flex-1 min-w-0">
@@ -200,9 +204,9 @@ const MyTrips = () => {
                       </div>
                     </div>
 
-                    <div className="text-right px-4">
-                      <p className="text-[10px] text-white/20 uppercase font-black tracking-widest mb-1">Budget Allocation</p>
-                      <p className="font-display text-xl text-primary">{trip.budget}</p>
+                    <div className="hidden sm:block text-right px-2 md:px-4">
+                      <p className="text-[9px] md:text-[10px] text-white/20 uppercase font-black tracking-widest mb-1">Budget Allocation</p>
+                      <p className="font-display text-lg md:text-xl text-primary">{trip.budget}</p>
                     </div>
 
                     <motion.button

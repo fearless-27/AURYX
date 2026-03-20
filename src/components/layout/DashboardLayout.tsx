@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "@/components/layout/Sidebar";
+import NotificationTray from "@/components/dashboard/NotificationTray";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu } from "lucide-react";
 
@@ -16,7 +17,14 @@ const floaters = Array.from({ length: 8 }, () => ({
 const DashboardLayout = () => {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isCollapsed, setIsCollapsed] = useState(false);
+    const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
     const location = useLocation();
+
+    useEffect(() => {
+        const handleResize = () => setIsMobile(window.innerWidth < 768);
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
 
     // Close menu when route changes on mobile
     useEffect(() => {
@@ -26,7 +34,7 @@ const DashboardLayout = () => {
     }, [location.pathname, isMobileMenuOpen]);
 
     return (
-        <div className="min-h-screen bg-black relative text-foreground flex">
+        <div className="min-h-screen bg-black relative text-foreground flex overflow-x-hidden">
             {/* Cinematic Background Elements */}
             <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
                 <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-primary/10 rounded-full blur-[120px] animate-pulse" />
@@ -60,27 +68,49 @@ const DashboardLayout = () => {
                 onToggle={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 isCollapsed={isCollapsed}
                 onCollapse={setIsCollapsed}
+                isMobile={isMobile}
             />
 
             {/* Mobile Header */}
-            <div className="md:hidden fixed top-0 left-0 right-0 h-16 glass z-40 border-b border-white/5 flex items-center justify-between px-6">
+            <div className="md:hidden fixed top-0 left-0 right-0 h-16 pt-[env(safe-area-inset-top)] glass z-40 border-b border-white/5 flex items-center justify-between px-6">
                 <span className="font-display font-black text-white tracking-widest text-sm italic uppercase">AURYX</span>
-                <button
-                    onClick={() => setIsMobileMenuOpen(true)}
-                    className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center border border-white/10"
-                >
-                    <Menu className="w-5 h-5 text-white" />
-                </button>
+                <div className="flex items-center gap-3">
+                    <NotificationTray />
+                    <button
+                        onClick={() => setIsMobileMenuOpen(true)}
+                        className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center border border-white/10 touch-target"
+                        aria-label="Open navigation menu"
+                        title="Menu"
+                    >
+                        <Menu className="w-5 h-5 text-white" />
+                    </button>
+                </div>
             </div>
 
             <motion.main
                 animate={{
-                    paddingLeft: isCollapsed ? "80px" : "280px"
+                    paddingLeft: isMobile ? "0px" : (isCollapsed ? "80px" : "280px")
                 }}
                 transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-                className="flex-1 min-h-screen transition-all duration-300 relative z-10 px-4 md:px-8 py-6 pt-24 md:pt-6"
+                className="flex-1 min-h-screen transition-all duration-300 relative z-10 px-4 md:px-8 py-6 pt-24 md:pt-6 w-full max-w-[100vw]"
             >
-                <Outlet />
+                {/* Desktop Notification Area */}
+                <div className="hidden md:flex justify-end mb-6">
+                    <NotificationTray />
+                </div>
+                
+                <AnimatePresence mode="wait">
+                    <motion.div
+                        key={location.pathname}
+                        initial={{ opacity: 0, scale: 0.98, y: 10 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.98, y: -10 }}
+                        transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
+                        className="w-full h-full"
+                    >
+                        <Outlet />
+                    </motion.div>
+                </AnimatePresence>
             </motion.main>
 
             {/* Mobile Overlay */}

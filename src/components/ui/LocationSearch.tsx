@@ -133,7 +133,7 @@ const LocationSearch: React.FC<LocationSearchProps> = ({
                                     className="w-full text-left px-5 py-3 hover:bg-white/[0.05] flex items-start gap-3 transition-colors group"
                                 >
                                     <div className="w-10 h-10 rounded-lg bg-white/5 border border-white/10 shrink-0 overflow-hidden relative">
-                                        <img
+                                        <img loading="lazy"
                                             src={`https://loremflickr.com/100/100/${encodeURIComponent(result.display_name.split(',')[0])},travel/all`}
                                             alt=""
                                             className="w-full h-full object-cover grayscale-[0.2] transition-all group-hover:grayscale-0 group-hover:scale-110"
