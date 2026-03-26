@@ -83,7 +83,7 @@ const Budget = () => {
   const selectedTripName = selectedTripId === "all" ? "All Expeditions" : trips.find(t => t.id === selectedTripId)?.tripName;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-12 pb-20 px-4 md:px-6">
+    <div className="max-w-7xl mx-auto space-y-12 pb-24 md:pb-20 px-3 sm:px-4 md:px-6">
 
       {/* ── Premium Header Architecture ── */}
       <section className="relative h-[320px] rounded-[3rem] overflow-hidden flex items-end p-8 md:p-14 border border-white/5 bg-gradient-to-br from-primary/10 via-black to-black">

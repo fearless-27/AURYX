@@ -186,7 +186,7 @@ const Index = () => {
   }, []);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-12 pb-20 px-4 md:px-6">
+    <div className="max-w-7xl mx-auto space-y-12 pb-24 md:pb-20 px-3 sm:px-4 md:px-6">
       {/* ── Cinematic Hero ── */}
       <section
         ref={heroRef}

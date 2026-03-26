@@ -137,7 +137,7 @@ const Explore = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-10 pb-20 px-4 md:px-6">
+    <div className="max-w-7xl mx-auto space-y-10 pb-24 md:pb-20 px-3 sm:px-4 md:px-6">
       <section className="relative h-[320px] rounded-[2rem] overflow-hidden border border-white/[0.06]">
         <div className="absolute inset-0 grid grid-cols-4 grayscale-[0.5] opacity-40">
           {[destParis, destTokyo, destBali, destNyc].map((img, i) => (

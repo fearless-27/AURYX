@@ -142,7 +142,7 @@ const CalendarView = () => {
   const monthEvents = tripEvents.filter(e => e.month === currentMonth && e.year === currentYear);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 pb-20 px-4 md:px-6">
+    <div className="max-w-7xl mx-auto space-y-8 pb-24 md:pb-20 px-3 sm:px-4 md:px-6">
 
       {/* ═══════════════════════════════════════════
           HERO HEADER — with destination photo collage

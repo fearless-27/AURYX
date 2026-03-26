@@ -214,7 +214,7 @@ const CreateTrip = () => {
   const labelClasses = "text-[10px] text-white/25 uppercase font-black tracking-widest ml-1 mb-2 block";
 
   return (
-    <div className="max-w-5xl mx-auto space-y-10 pb-20">
+    <div className="max-w-5xl mx-auto space-y-10 pb-24 md:pb-20 px-3 sm:px-0">
 
       {/* ═══════════════════════════════════════════
           HERO HEADER

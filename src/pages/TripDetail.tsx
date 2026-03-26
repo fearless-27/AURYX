@@ -96,7 +96,7 @@ const TripDetail = () => {
   const progressPct = itinerary.length > 0 ? Math.round((completedActivities.size / itinerary.length) * 100) : 0;
 
   return (
-    <div className="space-y-12 pb-20">
+    <div className="space-y-12 pb-24 md:pb-20">
 
       {/* ── Premium Trip Header ── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 px-4">

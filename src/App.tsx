@@ -567,7 +567,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
           transition={{ duration: 0.35, ease: "easeInOut" }}
           className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-500 ${scrolled ? 'bg-black/60 backdrop-blur-xl' : 'bg-transparent'}`}
         >
-          <div className="max-w-[1800px] mx-auto px-8 lg:px-16 py-6 flex items-center justify-between">
+          <div className="max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-16 py-4 sm:py-6 flex items-center justify-between">
             <a href="#" className="flex items-center gap-4 group">
               <div className="w-12 h-12 rounded-2xl overflow-hidden flex items-center justify-center border border-white/10 group-hover:border-primary/50 transition-all duration-500 group-hover:scale-105">
                 <img loading="lazy" src="/logo.png" alt="AURYX Logo" className="w-full h-full object-cover scale-110" />
@@ -653,7 +653,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
         </motion.nav>
 
         {/* Hero Section */}
-        <section ref={heroRef} className="min-h-[85vh] lg:min-h-screen relative overflow-hidden bg-[#050505]">
+        <section ref={heroRef} className="min-h-[75vh] sm:min-h-[85vh] lg:min-h-screen relative overflow-hidden bg-[#050505]">
           {/* Video Background */}
           <video
             ref={videoRef}
@@ -672,16 +672,16 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
           <div className="absolute inset-0 z-[1] bg-gradient-to-r from-[#050505]/80 via-transparent to-transparent"></div>
           {/* Hard bottom edge to prevent any bleed */}
           <div className="absolute bottom-0 left-0 right-0 h-24 z-[1] bg-gradient-to-t from-[#050505] to-transparent"></div>
-          <div className="relative z-[2] w-full min-h-[85vh] lg:min-h-screen flex flex-col lg:flex-row">
+          <div className="relative z-[2] w-full min-h-[75vh] sm:min-h-[85vh] lg:min-h-screen flex flex-col lg:flex-row">
             {/* Left Content */}
-            <div ref={heroTextRef} className="flex-1 flex flex-col justify-center px-6 lg:px-20 pt-24 lg:pt-0">
+            <div ref={heroTextRef} className="flex-1 flex flex-col justify-center px-4 sm:px-6 lg:px-20 pt-20 sm:pt-24 lg:pt-0">
               <div className="max-w-3xl">
                 <div className="inline-flex items-center gap-3 bg-white/[0.03] backdrop-blur-3xl rounded-full px-6 py-3 mt-8 mb-6 border border-white/10 shadow-[0_0_30px_rgba(255,255,255,0.03)] selection:bg-primary/30">
                   <Sparkles className="w-4 h-4 text-[#e2b170] animate-pulse" />
                   <span className="text-[10px] font-black text-white/70 uppercase tracking-[0.3em]">The Future of Global Exploration</span>
                 </div>
 
-                <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl xl:text-[7rem] text-white leading-[0.9] sm:leading-[0.85] mb-6 tracking-tighter">
+                <h1 className="font-display text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-[7rem] text-white leading-[0.95] sm:leading-[0.85] mb-4 sm:mb-6 tracking-tighter">
                   CHART NEW <br />
                   <span className="relative inline-block mt-2">
                     <span className="relative z-10 text-[#e9c46a] italic">PATHS</span>
@@ -715,7 +715,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
             </div>
 
             {/* Right Image Carousel */}
-            <div ref={heroImageRef} className="flex-1 relative flex items-center justify-center p-6 lg:p-12 lg:pr-24">
+            <div ref={heroImageRef} className="flex-1 relative flex items-center justify-center p-4 sm:p-6 lg:p-12 lg:pr-24 mt-6 lg:mt-0">
               <div className="relative w-full max-w-2xl group">
                 {/* Visual Depth Elements */}
                 <div className="absolute -top-24 -left-24 w-80 h-80 bg-primary/10 rounded-full blur-[120px] opacity-0 group-hover:opacity-100 transition-opacity duration-1000"></div>
@@ -723,7 +723,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
 
                 <div className="relative z-10 p-3 rounded-[3rem] bg-white/[0.02] border border-white/10 backdrop-blur-sm overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)] transition-transform duration-700 group-hover:scale-[1.01]">
                   {/* Auto-scrolling image carousel with dynamic transitions */}
-                  <div className="relative w-full min-h-[400px] rounded-[2.5rem] overflow-hidden">
+                  <div className="relative w-full min-h-[280px] sm:min-h-[350px] md:min-h-[400px] rounded-[2rem] sm:rounded-[2.5rem] overflow-hidden">
                     {carouselImages.map((src, idx) => {
                       const style = transitionStyles[transitionStyle];
                       const isActive = idx === currentSlide;
@@ -777,12 +777,12 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
         </section>
 
         {/* Marquee Section */}
-        <section className="py-16 bg-[#050505] overflow-hidden border-y border-yellow-400/30" style={{ perspective: '1200px' }}>
+        <section className="py-8 sm:py-12 md:py-16 bg-[#050505] overflow-hidden border-y border-yellow-400/30" style={{ perspective: '1200px' }}>
           <div ref={marqueeRef} style={{ transformStyle: 'preserve-3d' }}>
             {/* Second row - brighter yellow outline, reverse direction */}
-            <div className="flex animate-marquee-reverse whitespace-nowrap py-3 mt-2">
+            <div className="flex animate-marquee-reverse whitespace-nowrap py-2 sm:py-3 mt-1 sm:mt-2">
               {[...Array(4)].map((_, i) => (
-                <span key={i} className="font-display text-6xl lg:text-8xl mx-8 flex items-center gap-8 font-black italic tracking-widest uppercase pr-4" style={{
+                <span key={i} className="font-display text-3xl sm:text-5xl md:text-6xl lg:text-8xl mx-4 sm:mx-8 flex items-center gap-4 sm:gap-8 font-black italic tracking-widest uppercase pr-4" style={{
                   WebkitTextStroke: '2px rgba(255, 255, 0, 0.8)',
                   WebkitTextFillColor: 'transparent',
                   opacity: 0.9
@@ -799,7 +799,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
         </section>
 
         {/* 3D Rotating Text Section - Cinematic Deep Background */}
-        <section ref={section2Ref} className="py-32 relative overflow-hidden min-h-screen flex items-center bg-[#050505]" style={{ perspective: '1500px' }}>
+        <section ref={section2Ref} className="py-16 sm:py-24 md:py-32 relative overflow-hidden min-h-[60vh] md:min-h-screen flex items-center bg-[#050505]" style={{ perspective: '1500px' }}>
           {/* Parallax Background Layer */}
           <div className="absolute inset-0 z-0">
             <img loading="lazy"
@@ -824,7 +824,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
             <div className="w-16 h-0.5 bg-[#e9c46a]/30 mx-auto mt-4" />
           </div>
 
-          <div className="w-full px-4 lg:px-8 relative h-[600px] z-10" style={{ transformStyle: 'preserve-3d' }}>
+          <div className="w-full px-4 lg:px-8 relative h-[400px] sm:h-[500px] md:h-[600px] z-10" style={{ transformStyle: 'preserve-3d' }}>
             {/* Left rotating text - dramatic angle */}
             <div
               ref={leftTextRef}
@@ -852,7 +852,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
             {/* Center Image with 3D effect */}
             <div
               ref={centerImageRef}
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg z-10"
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[85%] sm:w-full max-w-lg z-10"
               style={{ transformStyle: 'preserve-3d' }}
             >
               <div className="relative group">
@@ -905,7 +905,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
         </section>
 
         {/* Features Section with 3D Cards */}
-        <section id="features" ref={featuresRef} className="py-32 relative overflow-hidden bg-[#0a0a0a]" style={{ perspective: '1200px' }}>
+        <section id="features" ref={featuresRef} className="py-16 sm:py-24 md:py-32 relative overflow-hidden bg-[#0a0a0a]" style={{ perspective: '1200px' }}>
           {/* Background Layer */}
           <div className="absolute inset-0 z-0">
             <img loading="lazy"
@@ -919,8 +919,8 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
           {/* Noise effect */}
           <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.02] pointer-events-none z-[1]" />
 
-          <div className="w-full px-6 lg:px-16 relative z-10">
-            <div className="text-center mb-24">
+          <div className="w-full px-4 sm:px-6 lg:px-16 relative z-10">
+            <div className="text-center mb-12 sm:mb-16 md:mb-24">
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -929,7 +929,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
                 <Sparkles className="w-3.5 h-3.5 text-[#e2b170]" />
                 <span className="text-[10px] font-black text-white/60 uppercase tracking-widest">Global Discovery Engine</span>
               </motion.div>
-              <h2 className="font-display text-5xl lg:text-7xl text-white mb-6 leading-[0.9]">
+              <h2 className="font-display text-3xl sm:text-4xl md:text-5xl lg:text-7xl text-white mb-4 sm:mb-6 leading-[0.95] sm:leading-[0.9]">
                 ARCHITECT YOUR <br />
                 <span className="text-gradient-gold italic pr-4">FUTURE MEMORIES</span>
               </h2>
@@ -974,13 +974,13 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
 
 
         {/* Best Features - 3D Section Cinematic Upgrade */}
-        <section ref={bestFeaturesRef} className="py-32 bg-[#050505] relative overflow-hidden" style={{ perspective: '1500px' }}>
+        <section ref={bestFeaturesRef} className="py-16 sm:py-24 md:py-32 bg-[#050505] relative overflow-hidden" style={{ perspective: '1500px' }}>
           {/* Background Atmos */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/5 rounded-full blur-[150px] pointer-events-none" />
 
           <div className="w-full px-6 lg:px-16 relative z-10">
             <div className="text-center mb-24">
-              <h2 className="font-display text-5xl lg:text-8xl text-white leading-[0.9] mb-6">
+              <h2 className="font-display text-3xl sm:text-5xl lg:text-8xl text-white leading-[0.95] sm:leading-[0.9] mb-4 sm:mb-6">
                 BEST <br />
                 <span className="text-gradient-gold italic pr-4">FEATURES</span>
               </h2>
@@ -1065,25 +1065,25 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
         </section>
 
         {/* Destinations Section - Cinematic Upgrade */}
-        <section id="destinations" className="py-32 bg-[#050505]">
-          <div className="w-full px-6 lg:px-16">
-            <div className="text-center mb-24">
-              <h2 className="font-display text-5xl lg:text-7xl text-white mb-6">
+        <section id="destinations" className="py-16 sm:py-24 md:py-32 bg-[#050505]">
+          <div className="w-full px-4 sm:px-6 lg:px-16">
+            <div className="text-center mb-12 sm:mb-16 md:mb-24">
+              <h2 className="font-display text-3xl sm:text-5xl lg:text-7xl text-white mb-4 sm:mb-6">
                 POPULAR <br />
                 <span className="text-[#e2b170] italic font-black">DESTINATIONS</span>
               </h2>
-              <p className="text-lg text-white/30 font-medium">
+              <p className="text-sm sm:text-base md:text-lg text-white/30 font-medium">
                 Start your adventure from these trending locations
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 auto-rows-[250px] sm:auto-rows-[280px]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 auto-rows-[220px] sm:auto-rows-[250px] md:auto-rows-[280px]">
               {destinations.map((dest, index) => (
                 <motion.div
                   key={index}
                   whileHover={{ y: -10, scale: 1.01 }}
                   whileTap={{ scale: 0.98 }}
-                  className={`dest-card group relative overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] cursor-pointer transition-all duration-700 border border-white/5 shadow-2xl ${index === 0 ? 'md:col-span-2 md:row-span-2' :
+                  className={`dest-card group relative overflow-hidden rounded-[1.5rem] sm:rounded-[2rem] md:rounded-[2.5rem] cursor-pointer transition-all duration-700 border border-white/5 shadow-2xl ${index === 0 ? 'sm:col-span-2 sm:row-span-2' :
                     index === 3 ? 'md:row-span-2' :
                       index === 10 ? 'md:col-span-2' : ''
                     }`}
@@ -1194,13 +1194,13 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
         </section>
 
         {/* How It Works - Cinematic Upgrade */}
-        <section id="how-it-works" className="py-32 bg-[#050505] relative overflow-hidden">
+        <section id="how-it-works" className="py-16 sm:py-24 md:py-32 bg-[#050505] relative overflow-hidden">
           {/* Decorative Background Elements */}
           <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 blur-[150px] rounded-full pointer-events-none" />
           <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-blue-500/5 blur-[150px] rounded-full pointer-events-none" />
 
           <div className="w-full px-6 lg:px-16 relative z-10">
-            <div className="text-center mb-32">
+            <div className="text-center mb-12 sm:mb-20 md:mb-32">
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -1208,7 +1208,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
               >
                 <span className="text-[10px] font-black text-white/40 uppercase tracking-widest">Simplifying Discovery</span>
               </motion.div>
-              <h2 className="font-display text-5xl lg:text-8xl text-white mb-8 leading-[0.9]">
+              <h2 className="font-display text-3xl sm:text-5xl lg:text-8xl text-white mb-6 sm:mb-8 leading-[0.95] sm:leading-[0.9]">
                 JOURNEY <br />
                 <span className="text-[#e2b170] italic">MAPPING</span>
               </h2>
@@ -1218,7 +1218,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
               </p>
             </div>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-12 relative">
+            <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 md:gap-12 relative">
               {/* Connecting line for desktop */}
               <div className="absolute top-12 left-24 right-24 h-px bg-gradient-to-r from-transparent via-white/[0.05] to-transparent hidden lg:block" />
 
@@ -1249,10 +1249,10 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
         </section>
 
         {/* CTA Section - Cinematic Upgrade */}
-        <section ref={ctaRef} className="py-32 bg-[#050505]" style={{ perspective: '1500px' }}>
-          <div className="w-full px-6 lg:px-16">
+        <section ref={ctaRef} className="py-16 sm:py-24 md:py-32 bg-[#050505]" style={{ perspective: '1500px' }}>
+          <div className="w-full px-4 sm:px-6 lg:px-16">
             <div
-              className="relative rounded-[3rem] p-16 lg:p-32 overflow-hidden border border-white/10"
+              className="relative rounded-[2rem] sm:rounded-[3rem] p-8 sm:p-12 md:p-16 lg:p-32 overflow-hidden border border-white/10"
               style={{
                 background: 'radial-gradient(circle at top right, rgba(250,180,40,0.1), transparent), radial-gradient(circle at bottom left, rgba(59,130,246,0.05), transparent)',
                 backgroundColor: 'rgba(255,255,255,0.01)'
@@ -1272,7 +1272,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
               <div className="absolute bottom-0 left-0 w-96 h-96 bg-blue-500/10 rounded-full opacity-30 blur-[120px]"></div>
 
               <div className="relative z-10 text-center max-w-3xl mx-auto">
-                <h2 className="font-display text-6xl lg:text-9xl text-white mb-8 leading-[0.85] tracking-tighter">
+                <h2 className="font-display text-3xl sm:text-5xl md:text-6xl lg:text-9xl text-white mb-6 sm:mb-8 leading-[0.95] sm:leading-[0.85] tracking-tighter">
                   SCRIPT YOUR <br />
                   <span className="text-[#e9c46a] italic">NEXT CHAPTER</span>
                 </h2>
@@ -1297,9 +1297,9 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
         </section>
 
         {/* Footer - Cinematic Upgrade */}
-        <footer className="bg-[#050505] text-white py-24">
-          <div className="w-full px-6 lg:px-16">
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-16 mb-20">
+        <footer className="bg-[#050505] text-white py-12 sm:py-16 md:py-24">
+          <div className="w-full px-4 sm:px-6 lg:px-16">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-12 lg:gap-16 mb-12 sm:mb-20">
               <div>
                 <div className="flex items-center gap-2 mb-8 group">
                   <div className="w-12 h-12 rounded-full overflow-hidden flex items-center justify-center bg-white/[0.03] border border-white/10 group-hover:border-primary/50 transition-colors">
@@ -1519,8 +1519,9 @@ function App() {
       <Toaster />
 
       {/* Custom Tactical Cursor */}
+      {/* Custom cursor - only on non-touch desktop devices */}
       <div
-        className="fixed w-8 h-8 pointer-events-none z-[9999] hidden lg:block transition-transform duration-100 ease-out"
+        className="fixed w-8 h-8 pointer-events-none z-[9999] hidden xl:block transition-transform duration-100 ease-out"
         style={{
           left: mousePos.x,
           top: mousePos.y,
