@@ -1,6 +1,6 @@
-# Vantura API Server
+# AURYX API Server
 
-This is the backend service for Vantura, handling authentication, trip management, and real-time statistics.
+This is the backend service for AURYX, handling authentication, trip management, and real-time statistics.
 
 ## 🛠️ Setup
 

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, lazy, Suspense } from 'react';
+import { useEffect, useRef, useState, lazy, Suspense, useLayoutEffect } from 'react';
+import Lenis from 'lenis';
 import { motion, AnimatePresence } from "framer-motion";
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -944,7 +945,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
                 <motion.div
                   key={i}
                   whileHover={{ y: -10, scale: 1.02 }}
-                  className="feature-card group relative p-10 rounded-[2.5rem] bg-gradient-to-br from-white/[0.03] to-transparent border border-white/[0.08] hover:border-white/50 transition-all duration-150 overflow-hidden yellow-white-neon-hover"
+                  className="feature-card group relative p-10 rounded-[2.5rem] bg-gradient-to-br from-white/[0.03] to-transparent border border-white/[0.08] hover:border-white/50 transition-all duration-150 overflow-hidden yellow-white-neon-hover will-change-transform"
                 >
                   {/* Glowing background effect on hover - Yellow/White blend */}
                   <div className="absolute -inset-1 bg-gradient-to-r from-yellow-400/0 via-yellow-400/10 to-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-200 blur-2xl" />
@@ -996,7 +997,7 @@ function LandingPage({ onOpenAuth }: { onOpenAuth: () => void }) {
                   <motion.div
                     key={idx}
                     whileHover={{ x: 10, scale: 1.01 }}
-                    className="feature-item relative bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[2.5rem] p-10 transition-all duration-150 shadow-2xl group overflow-hidden yellow-white-neon-hover cursor-pointer"
+                    className="feature-item relative bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[2.5rem] p-10 transition-all duration-150 shadow-2xl group overflow-hidden yellow-white-neon-hover cursor-pointer will-change-transform"
                   >
                     {/* Glowing background effect on hover */}
                     <div className="absolute -inset-1 bg-gradient-to-r from-yellow-400/0 via-yellow-400/5 to-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 blur-2xl" />
@@ -1419,6 +1420,42 @@ function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const hasNavigated = useRef(false);
+
+  // Smooth scroll with Lenis
+  useLayoutEffect(() => {
+    const lenis = new Lenis({
+      duration: 1.2,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      orientation: 'vertical',
+      gestureOrientation: 'vertical',
+      smoothWheel: true,
+      wheelMultiplier: 1,
+      touchMultiplier: 2,
+    });
+
+    const scrollUpdate = (time: number) => {
+      lenis.raf(time);
+      requestAnimationFrame(scrollUpdate);
+    };
+
+    requestAnimationFrame(scrollUpdate);
+
+    // Sync with GSAP ScrollTrigger
+    lenis.on('scroll', ScrollTrigger.update);
+    
+    gsap.ticker.add((time) => {
+      lenis.raf(time * 1000);
+    });
+
+    gsap.ticker.lagSmoothing(0);
+
+    return () => {
+      lenis.destroy();
+      gsap.ticker.remove((time) => {
+        lenis.raf(time * 1000);
+      });
+    };
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {

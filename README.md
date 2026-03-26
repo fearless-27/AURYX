@@ -1,6 +1,6 @@
-# Vantura - Premium Travel Planning
+# AURYX - Premium Travel Planning
 
-Vantura is a next-generation travel application designed for seamless itinerary planning, budget tracking, and destination discovery. Whether you're exploring the Australian Outback or navigating through Sydney's urban landscape, Vantura provides the tools you need to make every journey unforgettable.
+AURYX is a next-generation travel application designed for seamless itinerary planning, budget tracking, and destination discovery. Whether you're exploring the Australian Outback or navigating through Sydney's urban landscape, AURYX provides the tools you need to make every journey unforgettable.
 
 ## ✨ Features
 - **Smart Itinerary Builder**: Create day-by-day plans with an intuitive interface.
@@ -37,4 +37,4 @@ Vantura is a next-generation travel application designed for seamless itinerary 
    ```
 
 ## 📜 License
-© 2026 Vantura. All rights reserved.
+© 2026 AURYX. All rights reserved.
